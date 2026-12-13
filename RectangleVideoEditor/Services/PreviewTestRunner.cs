@@ -1,0 +1,261 @@
+﻿
+using System;
+using System.Diagnostics;
+using System.IO;
+using Avalonia.Controls;
+using RectangleVideoEditor.Models;
+using RectangleVideoEditor.Processing;
+using RectangleVideoEditor.Rendering;
+using RectangleVideoEditor.Validation;
+
+namespace RectangleVideoEditor.Services;
+
+/// <summary>
+/// Temporarily runs the application's rendering test.
+/// </summary>
+public sealed class PreviewTestRunner
+{
+    private readonly FrameRenderer _renderer = new();
+    private readonly ProjectValidator _validator = new();
+    private readonly FrameProcessor _processor = new();
+    private readonly ProjectInitializer _projectInitializer = new();
+    private readonly SpriteAssetImporter _spriteAssetImporter = new();
+
+    public void RenderTestFrame(Canvas videoCanvas)
+    {
+        ArgumentNullException.ThrowIfNull(videoCanvas);
+
+        // Initialize the temporary project.
+        string projectDirectory =
+            @"E:\RectangleVideoEditor projects\TestProject";
+
+        var project = new Project
+        {
+            Paths = _projectInitializer.Initialize(projectDirectory)
+        };
+
+        // Import the test sprite.
+        string spriteFilePath = Path.Combine(
+            projectDirectory,
+            "Smiley.png"
+        );
+
+        SpriteAsset importedSprite = _spriteAssetImporter.Import(
+            spriteFilePath,
+            project
+        );
+
+        project.SpriteAssets.Add(importedSprite);
+
+        // Load ScriptPacks and create a test timeline effect.
+        ScriptPackRuntimeCatalog runtimeCatalog =
+            LoadTestScriptsAndCreateTimeline(project);
+
+        var timelineFrameGenerator = new TimelineFrameGenerator(
+            runtimeCatalog
+        );
+
+        // Validate the project.
+        var errors = _validator.Validate(project);
+
+        if (errors.Count > 0)
+        {
+            foreach (var error in errors)
+            {
+                Debug.WriteLine(error);
+            }
+
+            return;
+        }
+
+        const int testFrameNumber = 15;
+
+        // Generate a frame using the timeline.
+        FrameData sourceFrame = timelineFrameGenerator.GenerateFrame(
+            project,
+            testFrameNumber
+        );
+
+        // Add a background rectangle.
+        sourceFrame.Commands.Add(new RectangleData
+        {
+            X = 40,
+            Y = 40,
+            Width = 12,
+            Height = 12,
+            ColorIndex = 1
+        });
+
+        // Add the test sprite on top of everything else.
+        sourceFrame.Commands.Add(new SpriteData
+        {
+            AssetId = project.SpriteAssets[0].Id,
+
+            X = 44,
+            Y = 44,
+
+            SourceX = 0,
+            SourceY = 0,
+
+            Width = 32,
+            Height = 32,
+
+            AlphaThreshold = 128
+        });
+
+        // Process the generated frame.
+        var processedFrame = _processor.Process(
+            sourceFrame,
+            project
+        );
+
+        // Render the processed frame.
+        _renderer.Render(
+            videoCanvas,
+            processedFrame,
+            project
+        );
+    }
+
+    private static ScriptPackRuntimeCatalog
+        LoadTestScriptsAndCreateTimeline(Project project)
+    {
+        // Discover ScriptPacks.
+        var discoveryService = new ScriptPackDiscoveryService();
+
+        ScriptPackDiscoveryResult result =
+            discoveryService.Discover(project.Paths!);
+
+        foreach (var pack in result.Packs)
+        {
+            Debug.WriteLine($"Pack: {Path.GetFileName(pack.DirectoryPath)}");
+            Debug.WriteLine($"Valid: {pack.IsValid}");
+
+            if (pack.Metadata is not null)
+            {
+                Debug.WriteLine($"Name: {pack.Metadata.Name}");
+                Debug.WriteLine($"Version: {pack.Metadata.Version}");
+                Debug.WriteLine($"ID: {pack.Metadata.Id}");
+            }
+
+            foreach (string error in pack.Errors)
+            {
+                Debug.WriteLine($"Error: {error}");
+            }
+        }
+
+        // Resolve ScriptPack dependencies.
+        var dependencyResolver = new ScriptPackDependencyResolver();
+
+        ScriptPackResolutionResult resolution =
+            dependencyResolver.Resolve(result);
+
+        foreach (var pack in resolution.Packs)
+        {
+            Debug.WriteLine("--------------------------------");
+            Debug.WriteLine(
+                $"Pack: {Path.GetFileName(pack.DiscoveredPack.DirectoryPath)}"
+            );
+
+            Debug.WriteLine($"Valid: {pack.IsValid}");
+
+            foreach (var dependency in pack.ResolvedDependencies)
+            {
+                Debug.WriteLine($"Dependency alias: {dependency.Key}");
+                Debug.WriteLine(
+                    $"Selected pack: {dependency.Value.Metadata?.Name}"
+                );
+                Debug.WriteLine(
+                    $"Selected version: {dependency.Value.Metadata?.Version}"
+                );
+            }
+
+            foreach (string error in pack.Errors)
+            {
+                Debug.WriteLine($"Error: {error}");
+            }
+        }
+
+        // Load ScriptPacks for runtime use.
+        var runtimeLoader = new ScriptPackRuntimeLoader();
+
+        ScriptPackRuntimeLoadResult runtimeResult =
+            runtimeLoader.Load(resolution);
+
+        ScriptPackRuntimeCatalog runtimeCatalog = runtimeResult.Catalog;
+
+        foreach (string error in runtimeResult.Errors)
+        {
+            Debug.WriteLine($"Runtime loading error: {error}");
+        }
+
+        Debug.WriteLine(
+            $"Successfully loaded {runtimeCatalog.Count} ScriptPacks."
+        );
+
+        // Find the first successfully loaded ScriptPack containing an effect.
+        LoadedScriptPackRuntime? selectedRuntime = null;
+
+        foreach (ResolvedScriptPack resolvedPack in resolution.Packs)
+        {
+            ScriptPackMetadata? metadata = resolvedPack.Metadata;
+
+            if (metadata == null)
+            {
+                continue;
+            }
+
+            if (!runtimeCatalog.TryGetPack(
+                metadata.Id,
+                metadata.Version,
+                out LoadedScriptPackRuntime? candidateRuntime))
+            {
+                continue;
+            }
+
+            if (candidateRuntime == null ||
+                candidateRuntime.Effects.Effects.Count == 0)
+            {
+                continue;
+            }
+
+            selectedRuntime = candidateRuntime;
+            break;
+        }
+
+        if (selectedRuntime == null)
+        {
+            throw new InvalidOperationException(
+                "No successfully loaded ScriptPack containing an effect was found."
+            );
+        }
+
+        // Select the first effect in that ScriptPack.
+        ScriptPackMetadata selectedMetadata = selectedRuntime.Pack.Metadata
+            ?? throw new InvalidOperationException(
+                "The selected ScriptPack has no metadata."
+            );
+
+        LoadedEffectScript selectedEffect =
+            selectedRuntime.Effects.Effects[0];
+
+        // Create a test timeline instance.
+        project.TimelineEffects.Add(new TimelineEffect
+        {
+            PackId = selectedMetadata.Id,
+            PackVersion = selectedMetadata.Version,
+            EffectScriptPath = selectedEffect.RelativePath,
+
+            StartFrame = 0,
+            DurationFrames = 60
+        });
+
+        Debug.WriteLine(
+            $"Created test timeline effect: " +
+            $"{selectedMetadata.Name} {selectedMetadata.Version} " +
+            $"/ {selectedEffect.RelativePath}"
+        );
+
+        return runtimeCatalog;
+    }
+}
