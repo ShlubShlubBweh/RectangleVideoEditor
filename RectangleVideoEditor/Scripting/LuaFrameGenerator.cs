@@ -1,0 +1,268 @@
+﻿// Lua scripts can provide decimal values for rectangles x, y, width and height.
+// The LuaFrameGenerator will round all of these using MidpointRounding.AwayFromZero.
+// Lua scripts must still provide an exact palette index in rectangles colorIndex field.
+
+using System;
+using System.Globalization;
+using System.Collections.Generic;
+using NLua;
+using RectangleVideoEditor.Models;
+
+namespace RectangleVideoEditor.Scripting;
+
+public class LuaFrameGenerator
+{
+    // This value should be at the location meant for centralizing skare
+    // constraint, not hardcoded here.
+    private const int MaximumColorIndex = 3;
+
+    /// <summary>
+    /// Generate a FrameData object from a lua script and the current lifetime of this script's event.
+    /// </summary>
+    /// <param name="script">A Lua script that returns rectangles.</param>
+    /// <param name="elapsedSeconds">The current lifetime of the Lua script's event</param>
+    /// <returns></returns>
+    /// <exception cref="ArgumentOutOfRangeException"></exception>
+    /// <exception cref="InvalidOperationException"></exception>
+    public FrameData GenerateFrame(
+    string script,
+    double elapsedSeconds,
+    LoadedScriptPackLibraries currentPackLibraries,
+    ScriptPackRuntimeCatalog runtimeCatalog,
+    IReadOnlyDictionary<string, double>? parameters = null)
+    {
+
+        ArgumentNullException.ThrowIfNull(script);
+        ArgumentNullException.ThrowIfNull(currentPackLibraries);
+        ArgumentNullException.ThrowIfNull(runtimeCatalog);
+
+        if (!double.IsFinite(elapsedSeconds) || elapsedSeconds < 0)
+            throw new ArgumentOutOfRangeException(nameof(elapsedSeconds));
+
+        using var lua = new Lua();
+
+        // Create the Skare namespace.
+        lua.DoString("skare = {}");
+
+        LuaTable luaSkare = lua.GetTable("skare")
+            ?? throw new InvalidOperationException(
+                "Could not initialize the Skare namespace."
+            );
+
+        // Register the lazy-loading library system.
+        var libraryRegistrar = new LuaLibraryRegistrar(
+            lua,
+            currentPackLibraries,
+            runtimeCatalog
+        );
+
+        // Create a Lua table containing the script parameters.
+        lua.NewTable("__timelineParameters");
+
+        LuaTable luaParameters = lua.GetTable("__timelineParameters");
+
+        if (parameters != null)
+        {
+            foreach (var parameter in parameters)
+            {
+                if (string.IsNullOrWhiteSpace(parameter.Key))
+                {
+                    throw new ArgumentException(
+                        "Parameter names cannot be empty or whitespace."
+                    );
+                }
+
+                if (!double.IsFinite(parameter.Value))
+                {
+                    throw new ArgumentException(
+                        $"Parameter '{parameter.Key}' must have a finite numeric value."
+                    );
+                }
+
+                luaParameters[parameter.Key] = parameter.Value;
+            }
+        }
+
+        // Execute the Lua script.
+        lua.DoString(script);
+
+        // Retrieve the Skare draw function.
+        var drawFunction = luaSkare["draw"] as LuaFunction;
+
+        if (drawFunction == null)
+        {
+            throw new InvalidOperationException(
+                "Lua script must define a skare.draw(elapsedSeconds, parameters) function."
+            );
+        }
+
+        // Execute draw() and retrieve its returned table.
+        object[] results = drawFunction.Call(
+            elapsedSeconds,
+            luaParameters
+        );
+
+        if (results.Length != 1 || results[0] is not LuaTable rectangleTable)
+        {
+            throw new InvalidOperationException(
+                "The skare.draw() function must return exactly one rectangle table."
+            );
+        }
+
+        var frame = new FrameData();
+
+        // Check that the returned table is a sequential array.
+        int count = 0;
+        int maximumIndex = 0;
+
+        foreach (object key in rectangleTable.Keys)
+        {
+            // (me) Isn't there a simpler way to check that the value is not numeric?
+            if (key is string || key is bool || key is not IConvertible)
+                throw new InvalidOperationException(
+                    "The rectangle table must use sequential numeric indices."
+                );
+
+            double index = Convert.ToDouble(key, CultureInfo.InvariantCulture);
+
+            if (!double.IsFinite(index) ||
+                index < 1 ||
+                index != Math.Truncate(index) ||
+                index > int.MaxValue)
+            {
+                throw new InvalidOperationException(
+                    "The rectangle table contains an invalid index."
+                );
+            }
+
+            count++;
+            maximumIndex = Math.Max(maximumIndex, (int)index);
+        }
+
+        if (count != maximumIndex)
+        {
+            throw new InvalidOperationException(
+                "The rectangle table must not contain missing indices."
+            );
+        }
+
+        // Convert each Lua rectangle into a C# RectangleData.
+        for (int i = 1; i <= maximumIndex; i++)
+        {
+            if (rectangleTable[i] is not LuaTable rectangle)
+            {
+                throw new InvalidOperationException(
+                    $"Rectangle {i} must be a Lua table."
+                );
+            }
+
+            frame.Commands.Add(new RectangleData
+            {
+                X = ReadRoundedInteger(rectangle, "x", i),
+                Y = ReadRoundedInteger(rectangle, "y", i),
+                Width = ReadPositiveInteger(rectangle, "width", i),
+                Height = ReadPositiveInteger(rectangle, "height", i),
+                ColorIndex = ReadColorIndex(rectangle, i)
+            });
+        }
+
+        return frame;
+    }
+
+    private static int ReadRoundedInteger(
+        LuaTable table,
+        string field,
+        int rectangleIndex)
+    {
+        double number = ReadNumber(table, field, rectangleIndex);
+
+        double rounded = Math.Round(
+            number,
+            MidpointRounding.AwayFromZero
+        );
+
+        if (rounded < int.MinValue || rounded > int.MaxValue)
+        {
+            throw new InvalidOperationException(
+                $"Rectangle {rectangleIndex}: field '{field}' " +
+                "is outside the valid integer range."
+            );
+        }
+
+        return (int)rounded;
+    }
+
+    private static int ReadPositiveInteger(
+        LuaTable table,
+        string field,
+        int rectangleIndex)
+    {
+        int value = ReadRoundedInteger(table, field, rectangleIndex);
+
+        if (value <= 0)
+        {
+            throw new InvalidOperationException(
+                $"Rectangle {rectangleIndex}: field '{field}' " +
+                "must be positive after rounding."
+            );
+        }
+
+        return value;
+    }
+
+    private static int ReadColorIndex(
+        LuaTable table,
+        int rectangleIndex)
+    {
+        double number = ReadNumber(table, "colorIndex", rectangleIndex);
+
+        if (number != Math.Truncate(number) ||
+            number < 0 ||
+            number > MaximumColorIndex)
+        {
+            throw new InvalidOperationException(
+                $"Rectangle {rectangleIndex}: field 'colorIndex' " +
+                $"must be an integer between 0 and {MaximumColorIndex}."
+            );
+        }
+
+        return (int)number;
+    }
+
+    private static double ReadNumber(
+        LuaTable table,
+        string field,
+        int rectangleIndex)
+    {
+        object? value = table[field];
+
+        // Only accept actual numeric types.
+        // Strings and booleans are deliberately excluded.
+        if (value is not (
+            byte or sbyte or
+            short or ushort or
+            int or uint or
+            long or ulong or
+            float or double or decimal))
+        {
+            throw new InvalidOperationException(
+                $"Rectangle {rectangleIndex}: field '{field}' must be numeric."
+            );
+        }
+
+        double number = Convert.ToDouble(
+            value,
+            CultureInfo.InvariantCulture
+        );
+
+        if (!double.IsFinite(number))
+        {
+            throw new InvalidOperationException(
+                $"Rectangle {rectangleIndex}: field '{field}' " +
+                "must be a finite number."
+            );
+        }
+
+        return number;
+    }
+}

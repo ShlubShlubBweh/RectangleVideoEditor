@@ -1,0 +1,164 @@
+﻿using System;
+using System.IO;
+using System.Runtime.InteropServices;
+using Avalonia;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using RectangleVideoEditor.Models;
+using RectangleVideoEditor.Validation;
+
+namespace RectangleVideoEditor.Rendering;
+
+public class SpriteRenderer
+{
+    /// <summary>
+    /// Creates a bitmap for a sprite, applying its alpha threshold
+    /// and extracting its selected source region.
+    /// </summary>
+    public WriteableBitmap CreateBitmap(
+        SpriteData sprite,
+        SpriteAsset asset)
+    {
+        ArgumentNullException.ThrowIfNull(sprite);
+        ArgumentNullException.ThrowIfNull(asset);
+
+        // Validate sprite dimensions.
+        if (sprite.Width < ProjectValidator.MinimumSpriteWidth ||
+            sprite.Width > ProjectValidator.MaximumSpriteWidth ||
+            sprite.Height < ProjectValidator.MinimumSpriteHeight ||
+            sprite.Height > ProjectValidator.MaximumSpriteHeight)
+        {
+            throw new InvalidOperationException("Invalid sprite dimensions.");
+        }
+
+        // Validate the source image data.
+        if (asset.PngData == null || asset.PngData.Length == 0)
+        {
+            throw new InvalidOperationException("Sprite asset contains no image data.");
+        }
+
+        if (asset.PixelWidth <= 0 || asset.PixelHeight <= 0)
+        {
+            throw new InvalidOperationException("Invalid sprite asset dimensions.");
+        }
+
+        // Validate the selected source region.
+        if (sprite.SourceX < 0 ||
+            sprite.SourceY < 0 ||
+            sprite.SourceX + sprite.Width > asset.PixelWidth ||
+            sprite.SourceY + sprite.Height > asset.PixelHeight)
+        {
+            throw new InvalidOperationException(
+                "Sprite source region is outside the asset boundaries."
+            );
+        }
+
+        // Decode the original PNG.
+        using var stream = new MemoryStream(asset.PngData);
+        using var originalBitmap = new Bitmap(stream);
+
+        // Make sure the decoded image matches the stored dimensions.
+        if (originalBitmap.PixelSize.Width != asset.PixelWidth ||
+            originalBitmap.PixelSize.Height != asset.PixelHeight)
+        {
+            throw new InvalidOperationException(
+                "Decoded image dimensions do not match the sprite asset."
+            );
+        }
+
+        // Create a normalized pixel buffer using BGRA format.
+        using var normalizedBitmap = new WriteableBitmap(
+            originalBitmap.PixelSize,
+            new Vector(96, 96),
+            PixelFormats.Bgra8888,
+            AlphaFormat.Unpremul
+        );
+
+        // Copy the original image into that buffer.
+        using (var framebuffer = normalizedBitmap.Lock())
+        {
+            originalBitmap.CopyPixels(framebuffer);
+        }
+
+        // Read the normalized image into a managed byte array.
+        int sourceStride = checked(asset.PixelWidth * 4);
+        byte[] sourcePixels = new byte[
+            checked(sourceStride * asset.PixelHeight)
+        ];
+
+        using (var framebuffer = normalizedBitmap.Lock())
+        {
+            for (int y = 0; y < asset.PixelHeight; y++)
+            {
+                Marshal.Copy(
+                    IntPtr.Add(framebuffer.Address, y * framebuffer.RowBytes),
+                    sourcePixels,
+                    y * sourceStride,
+                    sourceStride
+                );
+            }
+        }
+
+        // Create the cropped sprite pixel buffer.
+        int spriteStride = checked(sprite.Width * 4);
+        byte[] spritePixels = new byte[
+            checked(spriteStride * sprite.Height)
+        ];
+
+        for (int y = 0; y < sprite.Height; y++)
+        {
+            for (int x = 0; x < sprite.Width; x++)
+            {
+                int sourceIndex =
+                    (sprite.SourceY + y) * sourceStride +
+                    (sprite.SourceX + x) * 4;
+
+                int destinationIndex =
+                    y * spriteStride + x * 4;
+
+                // Copy the pixel's BGRA color.
+                spritePixels[destinationIndex] =
+                    sourcePixels[sourceIndex];
+
+                spritePixels[destinationIndex + 1] =
+                    sourcePixels[sourceIndex + 1];
+
+                spritePixels[destinationIndex + 2] =
+                    sourcePixels[sourceIndex + 2];
+
+                // Apply the alpha threshold.
+                byte originalAlpha =
+                    sourcePixels[sourceIndex + 3];
+
+                spritePixels[destinationIndex + 3] =
+                    originalAlpha == 0 || originalAlpha < sprite.AlphaThreshold
+                        ? (byte)0
+                        : (byte)255;
+            }
+        }
+
+        // Create the final sprite bitmap.
+        var result = new WriteableBitmap(
+            new PixelSize(sprite.Width, sprite.Height),
+            new Vector(96, 96),
+            PixelFormats.Bgra8888,
+            AlphaFormat.Unpremul
+        );
+
+        // Copy the processed pixels into the final bitmap.
+        using (var framebuffer = result.Lock())
+        {
+            for (int y = 0; y < sprite.Height; y++)
+            {
+                Marshal.Copy(
+                    spritePixels,
+                    y * spriteStride,
+                    IntPtr.Add(framebuffer.Address, y * framebuffer.RowBytes),
+                    spriteStride
+                );
+            }
+        }
+
+        return result;
+    }
+}

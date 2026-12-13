@@ -1,0 +1,24 @@
+﻿using System;
+
+namespace RectangleVideoEditor.Models;
+
+public class SpriteData : DrawCommand
+{
+    // Identifies the source image.
+    public Guid AssetId { get; set; }
+
+    // Position on the video canvas
+    public int X { get; set; }
+    public int Y { get; set; }
+
+    // Top-Left corner of the selected source region.
+    public int SourceX { get; set; }
+    public int SourceY { get; set; }
+
+    // Dimensions of the selected source region.
+    public int Width { get; set; }
+    public int Height { get; set; }
+
+    // Alpha values below this threshold become transparent.
+    public byte AlphaThreshold { get; set; } = 128;
+}
