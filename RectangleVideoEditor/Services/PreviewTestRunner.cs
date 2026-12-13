@@ -2,7 +2,6 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using Avalonia.Controls;
 using RectangleVideoEditor.Models;
 using RectangleVideoEditor.Processing;
 using RectangleVideoEditor.Rendering;
@@ -15,15 +14,13 @@ namespace RectangleVideoEditor.Services;
 /// </summary>
 public sealed class PreviewTestRunner
 {
-    private readonly FrameRenderer _renderer = new();
     private readonly ProjectValidator _validator = new();
     private readonly FrameProcessor _processor = new();
     private readonly ProjectInitializer _projectInitializer = new();
     private readonly SpriteAssetImporter _spriteAssetImporter = new();
 
-    public void RenderTestFrame(Canvas videoCanvas)
+    public (Project Project, ProcessedFrame Frame) CreateTestFrame()
     {
-        ArgumentNullException.ThrowIfNull(videoCanvas);
 
         // Initialize the temporary project.
         string projectDirectory =
@@ -65,7 +62,9 @@ public sealed class PreviewTestRunner
                 Debug.WriteLine(error);
             }
 
-            return;
+            throw new InvalidOperationException(
+                "The test project contains validation errors."
+            );
         }
 
         const int testFrameNumber = 15;
@@ -109,12 +108,7 @@ public sealed class PreviewTestRunner
             project
         );
 
-        // Render the processed frame.
-        _renderer.Render(
-            videoCanvas,
-            processedFrame,
-            project
-        );
+        return (project, processedFrame);
     }
 
     private static ScriptPackRuntimeCatalog
