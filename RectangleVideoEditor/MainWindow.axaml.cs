@@ -1,25 +1,29 @@
-﻿using Avalonia.Controls;
+﻿
+using Avalonia.Controls;
 using RectangleVideoEditor.Rendering;
-using RectangleVideoEditor.Services;
+using RectangleVideoEditor.ViewModels;
 
 namespace RectangleVideoEditor;
 
 public partial class MainWindow : Window
 {
+    private readonly FrameRenderer _frameRenderer = new();
+
     public MainWindow()
     {
         InitializeComponent();
 
-        // Temporarily run the rendering test.
-        var previewTestRunner = new PreviewTestRunner();
-        var result = previewTestRunner.CreateTestFrame();
+        // Create the ViewModel.
+        var viewModel = new MainWindowViewModel();
 
-        // Render the processed frame.
-        var frameRenderer = new FrameRenderer();
-        frameRenderer.Render(
+        // Associate it with the window.
+        DataContext = viewModel;
+
+        // Render the preview.
+        _frameRenderer.Render(
             VideoCanvas,
-            result.Frame,
-            result.Project
+            viewModel.PreviewFrame,
+            viewModel.Project
         );
     }
 }
