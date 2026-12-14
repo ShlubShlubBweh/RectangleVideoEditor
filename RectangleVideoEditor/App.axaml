@@ -5,17 +5,37 @@
              <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
 
     <Application.Resources>
-        <SolidColorBrush x:Key="ControlStateOnBrush"
-                         Color="#568DCE"/>
+        <!-- Colors for toggleable controls -->
+        <SolidColorBrush x:Key="ControlStateOnBrush" Color="#568DCE"/>
+        <SolidColorBrush x:Key="ControlStateOffBrush" Color="#505050"/>
+        <SolidColorBrush x:Key="ControlStateOnHoverBrush" Color="#6A9DDF"/>
+        <SolidColorBrush x:Key="ControlStateOffHoverBrush" Color="#606060"/>
 
-        <SolidColorBrush x:Key="ControlStateOffBrush"
-                         Color="#505050"/>
+        <!-- General editor colors -->
+        <SolidColorBrush x:Key="EditorBackgroundBrush" Color="#202020"/>
+        <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#252525"/>
+        <SolidColorBrush x:Key="ToolbarBackgroundBrush" Color="#292929"/>
+        <SolidColorBrush x:Key="HeaderBackgroundBrush" Color="#303030"/>
 
-        <SolidColorBrush x:Key="ControlStateOnHoverBrush"
-                         Color="#6A9DDF"/>
+        <!-- Timeline colors -->
+        <SolidColorBrush x:Key="TimelineBackgroundBrush" Color="#1B1B1B"/>
+        <SolidColorBrush x:Key="TrackBackgroundBrush" Color="#222222"/>
+        <SolidColorBrush x:Key="AlternateTrackBackgroundBrush" Color="#1E1E1E"/>
 
-        <SolidColorBrush x:Key="ControlStateOffHoverBrush"
-                         Color="#606060"/>
+        <!-- Borders and separators -->
+        <SolidColorBrush x:Key="DividerBrush" Color="#444444"/>
+        <SolidColorBrush x:Key="SplitterBrush" Color="#505050"/>
+
+        <!-- Text colors -->
+        <SolidColorBrush x:Key="PrimaryTextBrush" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="SecondaryTextBrush" Color="#AAAAAA"/>
+
+        <!-- Playback colors -->
+        <SolidColorBrush x:Key="PlaybackBackgroundBrush" Color="#353535"/>
+
+        <!-- Preview colors -->
+        <SolidColorBrush x:Key="PreviewBackgroundBrush" Color="#383838"/>
+        <SolidColorBrush x:Key="PreviewViewportBackgroundBrush" Color="#171717"/>
     </Application.Resources>
 
     <Application.Styles>
