@@ -4,21 +4,123 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="RectangleVideoEditor.MainWindow"
+        x:CompileBindings="False"
         Title="RectangleVideoEditor"
         Width="900"
         Height="650">
+    <!-- Consider introduce compiled bindings later on (x:CompileBindings is currently false) -->
+
     <Grid Background="#303030">
-        <Border Width="512"
-                Height="384"
-                Background="#171717"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center">
-            <Canvas Name="VideoCanvas"
-                    Width="256"
-                    Height="192"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    Background="Black"/>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="32"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="120"/>
+            <RowDefinition Height="36"/>
+        </Grid.RowDefinitions>
+
+        <!-- Menu bar -->
+        <Border Grid.Row="0"
+                Background="#252525">
+            <TextBlock Text="Menu bar"
+                       Foreground="White"
+                       VerticalAlignment="Center"
+                       Margin="8,0"/>
+        </Border>
+
+        <!-- Main workspace -->
+        <Grid Grid.Row="1"
+              ClipToBounds="True">
+
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="220"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Preview area -->
+            <Border Grid.Column="0"
+                    Background="#383838">
+
+                <Border Name="PreviewViewport"
+                        Background="#171717"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        ClipToBounds="True"
+                        SizeChanged="PreviewViewport_SizeChanged">
+
+                    <Canvas Name="VideoCanvas"
+                            Width="{Binding Project.Width}"
+                            Height="{Binding Project.Height}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Background="Black">
+
+                        <Canvas.RenderTransform>
+                            <ScaleTransform ScaleX="{Binding PreviewZoom}"
+                                            ScaleY="{Binding PreviewZoom}"/>
+                        </Canvas.RenderTransform>
+                    </Canvas>
+
+                </Border>
+            </Border>
+
+            <!-- Project properties -->
+            <Border Grid.Column="1"
+                    Background="#252525"
+                    Padding="12">
+
+                <StackPanel Spacing="12">
+
+                    <TextBlock Text="Project properties"
+                               Foreground="White"
+                               FontSize="16"
+                               FontWeight="Bold"/>
+
+                    <!-- Video resolution -->
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Width"
+                                   Foreground="#AAAAAA"/>
+                        <TextBlock Text="{Binding Project.Width}"
+                                   Foreground="White"/>
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Height"
+                                   Foreground="#AAAAAA"/>
+                        <TextBlock Text="{Binding Project.Height}"
+                                   Foreground="White"/>
+                    </StackPanel>
+
+                    <!-- Frame rate -->
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Frame rate"
+                                   Foreground="#AAAAAA"/>
+                        <TextBlock Text="{Binding Project.FramesPerSecond}"
+                                   Foreground="White"/>
+                    </StackPanel>
+
+                </StackPanel>
+
+            </Border>
+
+        </Grid>
+
+        <!-- Timeline -->
+        <Border Grid.Row="2"
+                Background="#202020">
+            <TextBlock Text="Timeline"
+                       Foreground="White"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"/>
+        </Border>
+
+        <!-- Playback controls -->
+        <Border Grid.Row="3"
+        Background="#353535">
+            <TextBlock Text="Playback controls"
+                       Foreground="White"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"/>
         </Border>
     </Grid>
 </Window>

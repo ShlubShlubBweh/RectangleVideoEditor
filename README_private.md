@@ -90,6 +90,10 @@ Lua effects + C# visual commands (sprites)
 
 If needing in-depth explanation of core functionalities, check "projet C#(16)" and "projet C#(17)" ; they contain a code review of everything done up to that point (the latest addition being the Script pack functionality)
 
+---
+
+(Currently at "projet C# (22)") : When designing script packs, I had a kind of tunnel vision of implementing the Script pack system, and I only now realized that 
+
 # Feelings
 
 - (2026.12.12) I don't think rewriting ChatGPT code by hand is that useful, since it doesn't seem to help much at improving my ability to generate code myself.
