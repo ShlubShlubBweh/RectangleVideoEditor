@@ -22,6 +22,9 @@ public class Project
     // The set of FrameData objects that make the video output.
     public List<FrameData> Frames { get; set; } = new();
 
+    // All tracks belonging to this project's timeline.
+    public List<TimelineTrack> Tracks { get; set; } = new();
+
     // All instances of effect scripts placed on the timeline.
     public List<TimelineEffect> TimelineEffects { get; set; } = new();
 
