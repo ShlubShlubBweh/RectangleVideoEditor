@@ -46,18 +46,24 @@
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Stretch"
                         ClipToBounds="True"
-                        SizeChanged="PreviewViewport_SizeChanged">
+                        SizeChanged="PreviewViewport_SizeChanged"
+                        PointerWheelChanged="PreviewViewport_PointerWheelChanged">
 
                     <Canvas Name="VideoCanvas"
                             Width="{Binding Project.Width}"
                             Height="{Binding Project.Height}"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Background="Black">
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Top"
+                            Background="Black"
+                            RenderTransformOrigin="0,0">
 
                         <Canvas.RenderTransform>
-                            <ScaleTransform ScaleX="{Binding PreviewZoom}"
-                                            ScaleY="{Binding PreviewZoom}"/>
+                            <TransformGroup>
+                                <ScaleTransform ScaleX="{Binding PreviewTransform.Zoom}"
+                                                ScaleY="{Binding PreviewTransform.Zoom}"/>
+                                <TranslateTransform X="{Binding PreviewTransform.OffsetX}"
+                                                    Y="{Binding PreviewTransform.OffsetY}"/>
+                            </TransformGroup>
                         </Canvas.RenderTransform>
                     </Canvas>
 
@@ -116,11 +122,21 @@
 
         <!-- Playback controls -->
         <Border Grid.Row="3"
-        Background="#353535">
-            <TextBlock Text="Playback controls"
-                       Foreground="White"
-                       HorizontalAlignment="Center"
-                       VerticalAlignment="Center"/>
+                Background="#353535">
+            <Grid ColumnDefinitions="Auto,*">
+                <Button Grid.Column="0"
+                        Content="Fit"
+                        Margin="8"
+                        Click="FitPreview_Click"
+                        Classes.stateful="True"
+                        Classes.active="{Binding PreviewTransform.IsFitEnabled}"/>
+
+                <TextBlock Grid.Column="1"
+                           Text="Playback controls"
+                           Foreground="White"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"/>
+            </Grid>
         </Border>
     </Grid>
 </Window>
