@@ -27,7 +27,7 @@ A rectangular shape that can be drawn on screen, fully filled with a single colo
 
 There is no size restriction for rectangles.
 
-Rectangles are the primary resource to build large and/or simple shapes, though are much less flexible than sprites.
+Rectangles are the primary resource to build large and/or simple shapes, though much less suited than sprites for drawing smaller, more intricate details.
 
 ### Sprite
 
@@ -39,7 +39,7 @@ Displays a small image on screen.
 3. The maximum dimensions allowed for a sprite are 32 pixels wide and 32 pixels tall.
 4. Sprite position and dimensions must be aligned to canvas pixels (integers).
 
-Sprites are a powerful way to draw complicated shapes of various colors. They are however scarce, so unsuited for dressing large areas on the canvas.
+Sprites are a powerful way to draw small complicated shapes of various colors. Their scarcity and small size make sprites less suited than rectangles for dressing larger areas on the canvas.
 
 ### Common restrictions
 
