@@ -1,8 +1,10 @@
 ﻿
+using System;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using RectangleVideoEditor.Rendering;
 using RectangleVideoEditor.ViewModels;
+using RectangleVideoEditor.Preview;
 
 namespace RectangleVideoEditor;
 
@@ -18,24 +20,65 @@ public partial class MainWindow : Window
         if (DataContext is not MainWindowViewModel viewModel)
             return;
 
-        if (!viewModel.PreviewFitEnabled)
+        if (!viewModel.PreviewTransform.IsFitEnabled)
             return;
 
-        viewModel.SetPreviewZoomToFit(
+        viewModel.PreviewTransform.FitToViewport(
+            viewModel.Project.Width,
+            viewModel.Project.Height,
             PreviewViewport.Bounds.Width,
             PreviewViewport.Bounds.Height
         );
     }
 
-    // 
-    private void ZoomSlider_ValueChanged(
+    private void PreviewViewport_PointerWheelChanged(
     object? sender,
-    RangeBaseValueChangedEventArgs e)
+    PointerWheelEventArgs e)
     {
         if (DataContext is not MainWindowViewModel viewModel)
             return;
 
-        viewModel.PreviewZoom = e.NewValue;
+        double currentZoom = viewModel.PreviewTransform.Zoom;
+
+        double zoomFactor = Math.Pow(
+            PreviewSettings.ZoomFactorPerWheelStep,
+            e.Delta.Y
+        );
+
+        double newZoom = currentZoom * zoomFactor;
+
+        // Keep zoom within reasonable limits.
+        newZoom = Math.Clamp(
+            newZoom,
+            PreviewSettings.MinimumZoom,
+            PreviewSettings.MaximumZoom
+        );
+
+        // Get the cursor position relative to the preview viewport.
+        var cursorPosition = e.GetPosition(PreviewViewport);
+
+        viewModel.PreviewTransform.ZoomAt(
+            cursorPosition.X,
+            cursorPosition.Y,
+            newZoom
+        );
+
+        e.Handled = true;
+    }
+
+    private void FitPreview_Click(
+    object? sender,
+    Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        viewModel.PreviewTransform.FitToViewport(
+            viewModel.Project.Width,
+            viewModel.Project.Height,
+            PreviewViewport.Bounds.Width,
+            PreviewViewport.Bounds.Height
+        );
     }
 
     public MainWindow()

@@ -92,7 +92,12 @@ If needing in-depth explanation of core functionalities, check "projet C#(16)" a
 
 ---
 
-(Currently at "projet C# (22)") : When designing script packs, I had a kind of tunnel vision of implementing the Script pack system, and I only now realized that 
+(Currently at "projet C# (22)") : I only now thought that, since the Scriptpack feature doesn't use the standard Lua `require` keyword, I can't just put in there Lua libraries with multiple files that use `require` and weren't designed with skare in mind.
+
+I think it's fine. I wanted to use Lua scripts as an easy way for users to create intricate behaviors, even with little programming skills.
+With the Scriptpack system, the user simply has to import a valid script pack into the project's Scriptpack folder. Scriptpack A can then use Scriptpack B by simply adding B's Id to a Lua alias in A's dependencies, then any script in Scriptpack A can use any library of Scriptpack B by simply calling `skare.require(scriptpack_b_alias.lib_path)`.
+I think the unusability of `require` is a fair tradeoff for such feature. Skare scripts shouldn't require very complicated code anyways, unless I literally turn the editor in a game engine, which I don't plan currently.
+
 
 # Feelings
 

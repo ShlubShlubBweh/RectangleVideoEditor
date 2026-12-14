@@ -4,7 +4,41 @@
              RequestedThemeVariant="Default">
              <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
 
+    <Application.Resources>
+        <SolidColorBrush x:Key="ControlStateOnBrush"
+                         Color="#568DCE"/>
+
+        <SolidColorBrush x:Key="ControlStateOffBrush"
+                         Color="#505050"/>
+
+        <SolidColorBrush x:Key="ControlStateOnHoverBrush"
+                         Color="#6A9DDF"/>
+
+        <SolidColorBrush x:Key="ControlStateOffHoverBrush"
+                         Color="#606060"/>
+    </Application.Resources>
+
     <Application.Styles>
         <FluentTheme />
+
+        <Style Selector="Button.stateful">
+            <Setter Property="Background"
+                    Value="{DynamicResource ControlStateOffBrush}"/>
+        </Style>
+
+        <Style Selector="Button.stateful.active">
+            <Setter Property="Background"
+                    Value="{DynamicResource ControlStateOnBrush}"/>
+        </Style>
+
+        <Style Selector="Button.stateful:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background"
+                    Value="{DynamicResource ControlStateOffHoverBrush}"/>
+        </Style>
+
+        <Style Selector="Button.stateful.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background"
+                    Value="{DynamicResource ControlStateOnHoverBrush}"/>
+        </Style>
     </Application.Styles>
 </Application>
