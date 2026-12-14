@@ -10,18 +10,19 @@
         Height="650">
     <!-- Consider introduce compiled bindings later on (x:CompileBindings is currently false) -->
 
-    <Grid Background="#303030">
+    <Grid Background="{StaticResource HeaderBackgroundBrush}">
 
         <Grid.RowDefinitions>
             <RowDefinition Height="32"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="5"/>
             <RowDefinition Height="120"/>
             <RowDefinition Height="36"/>
         </Grid.RowDefinitions>
 
         <!-- Menu bar -->
         <Border Grid.Row="0"
-                Background="#252525">
+                Background="{StaticResource PanelBackgroundBrush}">
             <TextBlock Text="Menu bar"
                        Foreground="White"
                        VerticalAlignment="Center"
@@ -34,20 +35,23 @@
 
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="5"/>
                 <ColumnDefinition Width="220"/>
             </Grid.ColumnDefinitions>
 
             <!-- Preview area -->
             <Border Grid.Column="0"
-                    Background="#383838">
+                    Background="{StaticResource PreviewBackgroundBrush}">
 
                 <Border Name="PreviewViewport"
-                        Background="#171717"
+                        Background="{StaticResource PreviewViewportBackgroundBrush}"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Stretch"
                         ClipToBounds="True"
                         SizeChanged="PreviewViewport_SizeChanged"
-                        PointerWheelChanged="PreviewViewport_PointerWheelChanged">
+                        PointerWheelChanged="PreviewViewport_PointerWheelChanged"
+                        RenderOptions.BitmapInterpolationMode="None"
+                        RenderOptions.EdgeMode="Aliased">
 
                     <Canvas Name="VideoCanvas"
                             Width="{Binding Project.Width}"
@@ -70,9 +74,18 @@
                 </Border>
             </Border>
 
+            <!-- Preview / Properties splitter -->
+            <GridSplitter Grid.Column="1"
+                          Width="5"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Stretch"
+                          Background="{StaticResource SplitterBrush}"
+                          ResizeDirection="Columns"
+                          ResizeBehavior="PreviousAndNext"/>
+
             <!-- Project properties -->
-            <Border Grid.Column="1"
-                    Background="#252525"
+            <Border Grid.Column="2"
+                    Background="{StaticResource PanelBackgroundBrush}"
                     Padding="12">
 
                 <StackPanel Spacing="12">
@@ -85,14 +98,14 @@
                     <!-- Video resolution -->
                     <StackPanel Spacing="4">
                         <TextBlock Text="Width"
-                                   Foreground="#AAAAAA"/>
+                                   Foreground="{StaticResource SecondaryTextBrush}"/>
                         <TextBlock Text="{Binding Project.Width}"
                                    Foreground="White"/>
                     </StackPanel>
 
                     <StackPanel Spacing="4">
                         <TextBlock Text="Height"
-                                   Foreground="#AAAAAA"/>
+                                   Foreground="{StaticResource SecondaryTextBrush}"/>
                         <TextBlock Text="{Binding Project.Height}"
                                    Foreground="White"/>
                     </StackPanel>
@@ -100,7 +113,7 @@
                     <!-- Frame rate -->
                     <StackPanel Spacing="4">
                         <TextBlock Text="Frame rate"
-                                   Foreground="#AAAAAA"/>
+                                   Foreground="{StaticResource SecondaryTextBrush}"/>
                         <TextBlock Text="{Binding Project.FramesPerSecond}"
                                    Foreground="White"/>
                     </StackPanel>
@@ -111,18 +124,177 @@
 
         </Grid>
 
+        <!-- Workspace / Timeline splitter -->
+        <GridSplitter Grid.Row="2"
+                      Height="5"
+                      HorizontalAlignment="Stretch"
+                      VerticalAlignment="Stretch"
+                      Background="{StaticResource SplitterBrush}"
+                      ResizeDirection="Rows"
+                      ResizeBehavior="PreviousAndNext"/>
+
         <!-- Timeline -->
-        <Border Grid.Row="2"
-                Background="#202020">
-            <TextBlock Text="Timeline"
-                       Foreground="White"
-                       HorizontalAlignment="Center"
-                       VerticalAlignment="Center"/>
-        </Border>
+        <Grid Grid.Row="3"
+              Background="{StaticResource EditorBackgroundBrush}">
+
+            <Grid.RowDefinitions>
+                <RowDefinition Height="32"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Timeline toolbar -->
+            <Border Grid.Row="0"
+                    Background="{StaticResource ToolbarBackgroundBrush}"
+                    Padding="8,0">
+
+                <Grid ColumnDefinitions="*,Auto,Auto">
+
+                    <TextBlock Grid.Column="0"
+                               Text="Timeline"
+                               Foreground="White"
+                               VerticalAlignment="Center"
+                               FontWeight="Bold"/>
+
+                    <TextBlock Grid.Column="1"
+                               Text="Zoom: 100%"
+                               Foreground="{StaticResource SecondaryTextBrush}"
+                               VerticalAlignment="Center"
+                               Margin="12,0"/>
+
+                    <TextBlock Grid.Column="2"
+                               Text="Snapping: Off"
+                               Foreground="{StaticResource SecondaryTextBrush}"
+                               VerticalAlignment="Center"
+                               Margin="12,0"/>
+
+                </Grid>
+            </Border>
+
+            <!-- Track headers and timeline workspace -->
+            <Grid Grid.Row="1"
+                  ColumnDefinitions="150,5,*">
+
+                <!-- Track headers -->
+                <Border Grid.Column="0"
+                        Background="{StaticResource PanelBackgroundBrush}">
+
+                    <StackPanel>
+
+                        <Border Height="28"
+                                Background="{StaticResource HeaderBackgroundBrush}"
+                                BorderBrush="{StaticResource DividerBrush}"
+                                BorderThickness="0,0,0,1">
+                            <TextBlock Text="Tracks"
+                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="8,0"/>
+                        </Border>
+
+                        <Border Height="28"
+                                BorderBrush="{StaticResource DividerBrush}"
+                                BorderThickness="0,0,0,1">
+                            <TextBlock Text="Track 1"
+                                       Foreground="White"
+                                       VerticalAlignment="Center"
+                                       Margin="8,0"/>
+                        </Border>
+
+                        <Border Height="28"
+                                BorderBrush="{StaticResource DividerBrush}"
+                                BorderThickness="0,0,0,1">
+                            <TextBlock Text="Track 2"
+                                       Foreground="White"
+                                       VerticalAlignment="Center"
+                                       Margin="8,0"/>
+                        </Border>
+
+                        <Border Height="28"
+                                BorderBrush="{StaticResource DividerBrush}"
+                                BorderThickness="0,0,0,1">
+                            <TextBlock Text="Track 3"
+                                       Foreground="White"
+                                       VerticalAlignment="Center"
+                                       Margin="8,0"/>
+                        </Border>
+
+                    </StackPanel>
+                </Border>
+
+                <!-- Track headers / Timeline workspace splitter -->
+                <GridSplitter Grid.Column="1"
+                              Width="5"
+                              HorizontalAlignment="Stretch"
+                              VerticalAlignment="Stretch"
+                              Background="{StaticResource SplitterBrush}"
+                              ResizeDirection="Columns"
+                              ResizeBehavior="PreviousAndNext"/>
+
+                <!-- Timeline workspace -->
+                <Border Grid.Column="2"
+                        Background="{StaticResource TimelineBackgroundBrush}">
+
+                    <StackPanel>
+
+                        <!-- Time ruler -->
+                        <Grid Height="28"
+                              Background="{StaticResource HeaderBackgroundBrush}"
+                              ColumnDefinitions="*,*,*,*">
+
+                            <TextBlock Grid.Column="0"
+                                       Text="0s"
+                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                       Margin="6,0"
+                                       VerticalAlignment="Center"/>
+
+                            <TextBlock Grid.Column="1"
+                                       Text="1s"
+                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                       Margin="6,0"
+                                       VerticalAlignment="Center"/>
+
+                            <TextBlock Grid.Column="2"
+                                       Text="2s"
+                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                       Margin="6,0"
+                                       VerticalAlignment="Center"/>
+
+                            <TextBlock Grid.Column="3"
+                                       Text="3s"
+                                       Foreground="{StaticResource SecondaryTextBrush}"
+                                       Margin="6,0"
+                                       VerticalAlignment="Center"/>
+
+                        </Grid>
+
+                        <!-- Empty track lanes -->
+                        <StackPanel>
+
+                            <Border Height="28"
+                                    Background="{StaticResource TrackBackgroundBrush}"
+                                    BorderBrush="{StaticResource DividerBrush}"
+                                    BorderThickness="0,0,0,1"/>
+
+                            <Border Height="28"
+                                    Background="{StaticResource AlternateTrackBackgroundBrush}"
+                                    BorderBrush="{StaticResource DividerBrush}"
+                                    BorderThickness="0,0,0,1"/>
+
+                            <Border Height="28"
+                                    Background="{StaticResource TrackBackgroundBrush}"
+                                    BorderBrush="{StaticResource DividerBrush}"
+                                    BorderThickness="0,0,0,1"/>
+
+                        </StackPanel>
+
+                    </StackPanel>
+                </Border>
+
+            </Grid>
+        </Grid>
 
         <!-- Playback controls -->
-        <Border Grid.Row="3"
-                Background="#353535">
+        <Border Grid.Row="4"
+                Background="{StaticResource PlaybackBackgroundBrush}">
             <Grid ColumnDefinitions="Auto,*">
                 <Button Grid.Column="0"
                         Content="Fit"
