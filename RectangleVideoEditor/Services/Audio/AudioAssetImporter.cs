@@ -1,5 +1,6 @@
 ﻿
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.IO;
 using RectangleVideoEditor.Models;
@@ -12,13 +13,6 @@ namespace RectangleVideoEditor.Services.Audio;
 public class AudioAssetImporter
 {
 
-    private static readonly HashSet<string> SupportedExtensions =
-    new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".wav",
-        ".mp3",
-        ".ogg"
-    };
 
     /// <summary>
     /// Imports an audio file into the project.
@@ -48,7 +42,9 @@ public class AudioAssetImporter
 
         string fileExtension = Path.GetExtension(sourceFilePath);
 
-        if (!SupportedExtensions.Contains(fileExtension))
+        if (!AudioImportSettings.SupportedExtensions.Contains(
+            fileExtension,
+            StringComparer.OrdinalIgnoreCase))
         {
             throw new NotSupportedException(
                 $"Audio format '{fileExtension}' is not supported."
@@ -83,7 +79,7 @@ public class AudioAssetImporter
         var asset = new AudioAsset
         {
             Name = Path.GetFileNameWithoutExtension(sourceFilePath),
-            RelativePath = $"Assets/Audio/{fileName}"
+            RelativePath = $"{AudioImportSettings.AudioAssetsRelativeDirectory}/{fileName}"
         };
 
         project.AudioAssets.Add(asset);
