@@ -112,7 +112,7 @@ public sealed class PreviewTestRunner
     }
 
     private static ScriptPackRuntimeCatalog
-        LoadTestScriptsAndCreateTimeline(Project project)
+    LoadTestScriptsAndCreateTimeline(Project project)
     {
         // Discover ScriptPacks.
         var discoveryService = new ScriptPackDiscoveryService();
@@ -233,12 +233,23 @@ public sealed class PreviewTestRunner
         LoadedEffectScript selectedEffect =
             selectedRuntime.Effects.Effects[0];
 
+        // Create a new video track
+        var videoTrack = new TimelineTrack
+        {
+            Name = "Video 1",
+            Type = TimelineTrackType.Video
+        };
+
+        project.Tracks.Add(videoTrack);
+
         // Create a test timeline instance.
         project.TimelineEffects.Add(new TimelineEffect
         {
             PackId = selectedMetadata.Id,
             PackVersion = selectedMetadata.Version,
             EffectScriptPath = selectedEffect.RelativePath,
+            
+            TrackId = videoTrack.Id,
 
             StartFrame = 0,
             DurationFrames = 60

@@ -12,6 +12,11 @@ public class TimelineEffect
     public Guid Id { get; set; } = Guid.NewGuid();
 
     /// <summary>
+    /// ID of the timeline track containing this effect.
+    /// </summary>
+    public Guid TrackId { get; set; }
+
+    /// <summary>
     /// ID of the ScriptPack containing this effect.
     /// </summary>
     public Guid PackId { get; set; }

@@ -98,6 +98,15 @@ I think it's fine. I wanted to use Lua scripts as an easy way for users to creat
 With the Scriptpack system, the user simply has to import a valid script pack into the project's Scriptpack folder. Scriptpack A can then use Scriptpack B by simply adding B's Id to a Lua alias in A's dependencies, then any script in Scriptpack A can use any library of Scriptpack B by simply calling `skare.require(scriptpack_b_alias.lib_path)`.
 I think the unusability of `require` is a fair tradeoff for such feature. Skare scripts shouldn't require very complicated code anyways, unless I literally turn the editor in a game engine, which I don't plan currently.
 
+---
+
+(Currently at "projet C#(25)") : I currently settled on only having 2 types of timeline tracks : Video and Audio.
+This implies that clips in a single Video track could render rectangles and sprites, instead of splitting these tasks into 2 distinct track types.
+
+I currently settle on this design because I'm still unsure of whether and how Lua scripts could interact with sprites (I remember telling ChatGPT that this should not happen a while ago, but I'm now considering it).
+I think it would be welcome to profit of the flexibility of Lua scripts to help rendering sprites.
+But we're still currently building the timeline/tracks implementation, so I think this should wait, and that the current architecture should be rather friendly with introducing script-sprite interactions later on.
+
 
 # Feelings
 
