@@ -2,6 +2,7 @@
 using RectangleVideoEditor.Models;
 using RectangleVideoEditor.Services;
 using RectangleVideoEditor.Preview;
+using RectangleVideoEditor.Services.Audio;
 
 namespace RectangleVideoEditor.ViewModels;
 
@@ -62,6 +63,16 @@ public class MainWindowViewModel
         };
 
         Project.Tracks.Add(newTrack);
+    }
+
+    public AudioAsset ImportAudio(string sourceFilePath)
+    {
+        var importer = new AudioAssetImporter();
+
+        return importer.ImportAudio(
+            Project,
+            sourceFilePath
+        );
     }
 
     public MainWindowViewModel()
