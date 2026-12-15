@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Collections.Generic;
 using RectangleVideoEditor.Models;
 
@@ -29,6 +30,7 @@ internal class ProjectValidator
 
         // Validate timeline tracks.
         var trackIds = new HashSet<Guid>();
+        var tracksById = new Dictionary<Guid, TimelineTrack>();
 
         if (project.Tracks == null)
         {
@@ -63,6 +65,11 @@ internal class ProjectValidator
                 if (!trackIds.Add(track.Id))
                 {
                     errors.Add($"Timeline track {trackIndex} has a duplicate ID.");
+                }
+
+                if (track.Id != Guid.Empty)
+                {
+                    tracksById.TryAdd(track.Id, track);
                 }
 
                 if (track.Type != TimelineTrackType.Video &&
@@ -127,6 +134,14 @@ internal class ProjectValidator
                         $"Timeline effect {effectIndex} references a missing track."
                     );
                 }
+                else if (
+                    tracksById.TryGetValue(effect.TrackId, out var referencedTrack) &&
+                    referencedTrack.Type != TimelineTrackType.Video)
+                {
+                    errors.Add(
+                        $"Timeline effect {effectIndex} references a non-video track."
+                    );
+                }
 
                 // Validate effect parameters.
                 if (effect.Parameters == null)
@@ -153,6 +168,180 @@ internal class ProjectValidator
                                 $"Timeline effect {effectIndex} has a non-finite parameter value."
                             );
                         }
+                    }
+                }
+            }
+        }
+
+        // Validate timeline audio clips.
+        if (project.TimelineAudioClips == null)
+        {
+            errors.Add("Project timeline audio clips cannot be null.");
+        }
+        else
+        {
+            var audioClipIds = new HashSet<Guid>();
+
+            for (int clipIndex = 0;
+                 clipIndex < project.TimelineAudioClips.Count;
+                 clipIndex++)
+            {
+                var clip = project.TimelineAudioClips[clipIndex];
+
+                if (clip == null)
+                {
+                    errors.Add($"Timeline audio clip {clipIndex} is null.");
+                    continue;
+                }
+
+                if (clip.Id == Guid.Empty)
+                {
+                    errors.Add(
+                        $"Timeline audio clip {clipIndex} has an empty ID."
+                    );
+                }
+
+                if (!audioClipIds.Add(clip.Id))
+                {
+                    errors.Add(
+                        $"Timeline audio clip {clipIndex} has a duplicate ID."
+                    );
+                }
+
+                if (clip.StartFrame < 0)
+                {
+                    errors.Add(
+                        $"Timeline audio clip {clipIndex} has a negative start frame."
+                    );
+                }
+
+                if (clip.DurationFrames < 1)
+                {
+                    errors.Add(
+                        $"Timeline audio clip {clipIndex} has an invalid duration."
+                    );
+                }
+
+                bool audioAssetExists = false;
+
+                if (project.AudioAssets != null)
+                {
+                    foreach (var asset in project.AudioAssets)
+                    {
+                        if (asset == null)
+                            continue;
+
+                        if (asset.Id == clip.AudioAssetId)
+                        {
+                            audioAssetExists = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!audioAssetExists)
+                {
+                    errors.Add(
+                        $"Timeline audio clip {clipIndex} references a missing audio asset."
+                    );
+                }
+
+                bool audioTrackExists = false;
+
+                if (project.Tracks != null)
+                {
+                    foreach (var track in project.Tracks)
+                    {
+                        if (track == null)
+                            continue;
+
+                        if (track.Id == clip.TrackId &&
+                            track.Type == TimelineTrackType.Audio)
+                        {
+                            audioTrackExists = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!audioTrackExists)
+                {
+                    errors.Add(
+                        $"Timeline audio clip {clipIndex} references a missing or non-audio track."
+                    );
+                }
+            }
+        }
+
+        // Validate audio assets.
+        if (project.AudioAssets == null)
+        {
+            errors.Add("Project audio assets cannot be null.");
+        }
+        else
+        {
+            var audioAssetIds = new HashSet<Guid>();
+            var audioAssetPaths = new HashSet<string>(
+                StringComparer.OrdinalIgnoreCase
+            );
+
+            for (int assetIndex = 0;
+                 assetIndex < project.AudioAssets.Count;
+                 assetIndex++)
+            {
+                var asset = project.AudioAssets[assetIndex];
+
+                if (asset == null)
+                {
+                    errors.Add($"Audio asset {assetIndex} is null.");
+                    continue;
+                }
+
+                if (asset.Id == Guid.Empty)
+                {
+                    errors.Add(
+                        $"Audio asset {assetIndex} has an empty ID."
+                    );
+                }
+
+                if (!audioAssetIds.Add(asset.Id))
+                {
+                    errors.Add(
+                        $"Audio asset {assetIndex} has a duplicate ID."
+                    );
+                }
+
+                if (string.IsNullOrWhiteSpace(asset.Name))
+                {
+                    errors.Add(
+                        $"Audio asset {assetIndex} has an empty name."
+                    );
+                }
+
+                if (string.IsNullOrWhiteSpace(asset.RelativePath))
+                {
+                    errors.Add(
+                        $"Audio asset {assetIndex} has an invalid relative path."
+                    );
+                }
+                else
+                {
+                    string normalizedPath = asset.RelativePath.Replace('\\', '/');
+
+                    if (!normalizedPath.StartsWith(
+                            "Assets/Audio/",
+                            StringComparison.OrdinalIgnoreCase) ||
+                        normalizedPath.Split('/').Contains(".."))
+                    {
+                        errors.Add(
+                            $"Audio asset {assetIndex} has an invalid relative path."
+                        );
+                    }
+                    else if (!audioAssetPaths.Add(normalizedPath))
+                    {
+                        errors.Add(
+                            $"Audio asset {assetIndex} references a path already used by another audio asset."
+                        );
                     }
                 }
             }

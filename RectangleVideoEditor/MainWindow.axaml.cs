@@ -66,6 +66,29 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    // Called when clicking the button to add a Video track.
+    private void AddVideoTrack_Click(
+    object? sender,
+    Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        viewModel.AddVideoTrack();
+    }
+
+    // Called when clicking the button to add an Audio track.
+    private void AddAudioTrack_Click(
+    object? sender,
+    Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        viewModel.AddAudioTrack();
+    }
+
+    // Called when clicking the button to set Fit mode to On.
     private void FitPreview_Click(
     object? sender,
     Avalonia.Interactivity.RoutedEventArgs e)

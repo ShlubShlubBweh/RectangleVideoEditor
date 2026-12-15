@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Collections.ObjectModel;
 
 namespace RectangleVideoEditor.Models;
 
@@ -23,10 +24,17 @@ public class Project
     public List<FrameData> Frames { get; set; } = new();
 
     // All tracks belonging to this project's timeline.
-    public List<TimelineTrack> Tracks { get; set; } = new();
+    public ObservableCollection<TimelineTrack> Tracks { get; set; } = new();
 
     // All instances of effect scripts placed on the timeline.
     public List<TimelineEffect> TimelineEffects { get; set; } = new();
 
+    // All audio clips placed on the project's timeline.
+    public List<TimelineAudioClip> TimelineAudioClips { get; set; } = new();
+
+    // All images available to the project (yet to be turned into sprites).
     public List<SpriteAsset> SpriteAssets { get; set; } = new();
+
+    // All audio files available to the project.
+    public List<AudioAsset> AudioAssets { get; set; } = new();
 }
