@@ -18,6 +18,51 @@ public class MainWindowViewModel
     /// </summary>
     public PreviewTransform PreviewTransform { get; } = new();
 
+    public void AddVideoTrack()
+    {
+        // Count the existing video tracks.
+        int videoTrackCount = 0;
+
+        foreach (var track in Project.Tracks)
+        {
+            if (track.Type == TimelineTrackType.Video)
+            {
+                videoTrackCount++;
+            }
+        }
+
+        // Create a new video track.
+        var newTrack = new TimelineTrack
+        {
+            Name = $"Video {videoTrackCount + 1}",
+            Type = TimelineTrackType.Video
+        };
+
+        Project.Tracks.Add(newTrack);
+    }
+
+    public void AddAudioTrack()
+    {
+        // Count the existing audio tracks.
+        int audioTrackCount = 0;
+
+        foreach (var track in Project.Tracks)
+        {
+            if (track.Type == TimelineTrackType.Audio)
+            {
+                audioTrackCount++;
+            }
+        }
+
+        // Create a new audio track.
+        var newTrack = new TimelineTrack
+        {
+            Name = $"Audio {audioTrackCount + 1}",
+            Type = TimelineTrackType.Audio
+        };
+
+        Project.Tracks.Add(newTrack);
+    }
 
     public MainWindowViewModel()
     {

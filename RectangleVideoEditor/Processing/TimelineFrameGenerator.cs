@@ -1,6 +1,7 @@
 ﻿
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using RectangleVideoEditor.Models;
 using RectangleVideoEditor.Scripting;
 
@@ -28,7 +29,7 @@ public class TimelineFrameGenerator
         // Every timeline effect must belong to an existing track.
         foreach (var timelineEffect in project.TimelineEffects)
         {
-            bool trackExists = project.Tracks.Exists(track =>
+            bool trackExists = project.Tracks.Any(track =>
                 track.Id == timelineEffect.TrackId
             );
 
