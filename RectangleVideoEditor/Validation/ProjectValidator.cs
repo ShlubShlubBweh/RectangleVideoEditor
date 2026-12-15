@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Collections.Generic;
 using RectangleVideoEditor.Models;
+using RectangleVideoEditor.Services.Audio;
 
 namespace RectangleVideoEditor.Validation;
 
@@ -329,8 +330,8 @@ internal class ProjectValidator
                     string normalizedPath = asset.RelativePath.Replace('\\', '/');
 
                     if (!normalizedPath.StartsWith(
-                            "Assets/Audio/",
-                            StringComparison.OrdinalIgnoreCase) ||
+                        AudioImportSettings.AudioAssetsRelativeDirectory + "/",
+                        StringComparison.OrdinalIgnoreCase) ||
                         normalizedPath.Split('/').Contains(".."))
                     {
                         errors.Add(

@@ -36,7 +36,7 @@ public class AudioAssetPathResolver
         string normalizedPath = asset.RelativePath.Replace('\\', '/');
 
         if (!normalizedPath.StartsWith(
-                "Assets/Audio/",
+                AudioImportSettings.AudioAssetsRelativeDirectory + "/",
                 StringComparison.OrdinalIgnoreCase) ||
             normalizedPath.Split('/').Contains(".."))
         {
@@ -62,9 +62,16 @@ public class AudioAssetPathResolver
                 Path.AltDirectorySeparatorChar
             ) + Path.DirectorySeparatorChar;
 
+        // Made to be compatible with Windows case-insensitive path comparisons,
+        // and case-sensitive comparison for Linux/macOS.
+        StringComparison pathComparison =
+            Path.DirectorySeparatorChar == '\\'
+                ? StringComparison.OrdinalIgnoreCase
+                : StringComparison.Ordinal;
+
         if (!fullPath.StartsWith(
                 audioDirectoryPrefix,
-                StringComparison.OrdinalIgnoreCase))
+                pathComparison))
         {
             throw new InvalidOperationException(
                 "The audio asset path escapes the audio directory."
