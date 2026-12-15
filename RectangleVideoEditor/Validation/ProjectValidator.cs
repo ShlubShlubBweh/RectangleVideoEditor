@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using RectangleVideoEditor.Models;
 
 namespace RectangleVideoEditor.Validation;
@@ -25,6 +26,137 @@ internal class ProjectValidator
     public List<string> Validate(Project project)
     {
         var errors = new List<string>();
+
+        // Validate timeline tracks.
+        var trackIds = new HashSet<Guid>();
+
+        if (project.Tracks == null)
+        {
+            errors.Add("Project tracks cannot be null.");
+        }
+        else
+        {
+            for (int trackIndex = 0;
+                 trackIndex < project.Tracks.Count;
+                 trackIndex++)
+            {
+                var track = project.Tracks[trackIndex];
+
+                if (track == null)
+                {
+                    errors.Add($"Timeline track {trackIndex} is null.");
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(track.Name))
+                {
+                    errors.Add(
+                        $"Timeline track {trackIndex} has an invalid name."
+                    );
+                }
+
+                if (track.Id == System.Guid.Empty)
+                {
+                    errors.Add($"Timeline track {trackIndex} has an empty ID.");
+                }
+
+                if (!trackIds.Add(track.Id))
+                {
+                    errors.Add($"Timeline track {trackIndex} has a duplicate ID.");
+                }
+
+                if (track.Type != TimelineTrackType.Video &&
+                    track.Type != TimelineTrackType.Audio)
+                {
+                    errors.Add($"Timeline track {trackIndex} has an invalid type.");
+                }
+            }
+        }
+
+        // Validate timeline effect track references.
+        if (project.TimelineEffects == null)
+        {
+            errors.Add("Project timeline effects cannot be null.");
+        }
+        else
+        {
+            var effectIds = new HashSet<Guid>();
+            for (int effectIndex = 0;
+                 effectIndex < project.TimelineEffects.Count;
+                 effectIndex++)
+            {
+                var effect = project.TimelineEffects[effectIndex];
+
+                if (effect == null)
+                {
+                    errors.Add($"Timeline effect {effectIndex} is null.");
+                    continue;
+                }
+
+                if (effect.Id == Guid.Empty)
+                {
+                    errors.Add(
+                        $"Timeline effect {effectIndex} has an empty ID."
+                    );
+                }
+
+                if (!effectIds.Add(effect.Id))
+                {
+                    errors.Add(
+                        $"Timeline effect {effectIndex} has a duplicate ID."
+                    );
+                }
+
+                if (effect.StartFrame < 0)
+                {
+                    errors.Add(
+                        $"Timeline effect {effectIndex} has a negative start frame."
+                    );
+                }
+
+                if (effect.DurationFrames < 1)
+                {
+                    errors.Add(
+                        $"Timeline effect {effectIndex} has an invalid duration."
+                    );
+                }
+
+                if (!trackIds.Contains(effect.TrackId))
+                {
+                    errors.Add(
+                        $"Timeline effect {effectIndex} references a missing track."
+                    );
+                }
+
+                // Validate effect parameters.
+                if (effect.Parameters == null)
+                {
+                    errors.Add(
+                        $"Timeline effect {effectIndex} has a null parameter dictionary."
+                    );
+                }
+                else
+                {
+                    foreach (var parameter in effect.Parameters)
+                    {
+                        if (string.IsNullOrWhiteSpace(parameter.Key))
+                        {
+                            errors.Add(
+                                $"Timeline effect {effectIndex} has an invalid parameter name."
+                            );
+                        }
+
+                        if (double.IsNaN(parameter.Value) ||
+                            double.IsInfinity(parameter.Value))
+                        {
+                            errors.Add(
+                                $"Timeline effect {effectIndex} has a non-finite parameter value."
+                            );
+                        }
+                    }
+                }
+            }
+        }
 
         // Validate project dimensions
         if (project.Width < MinimumProjectWidth)
