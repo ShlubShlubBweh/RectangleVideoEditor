@@ -3,6 +3,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:models="using:RectangleVideoEditor.Models"
+        xmlns:viewModels="using:RectangleVideoEditor.ViewModels"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="RectangleVideoEditor.MainWindow"
         x:CompileBindings="False"
@@ -130,9 +131,20 @@
                     <ItemsControl ItemsSource="{Binding Project.AudioAssets}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="models:AudioAsset">
-                                <TextBlock
-                                    Text="{Binding DisplayName}"
-                                    Margin="0,2" />
+                                <StackPanel Orientation="Horizontal"
+                                            Spacing="8"
+                                            Margin="0,2">
+
+                                    <TextBlock
+                                        Text="{Binding DisplayName}"
+                                        VerticalAlignment="Center" />
+
+                                    <Button
+                                        Content="Add"
+                                        Padding="8,2"
+                                        Click="AddAudioAssetToTimeline_Click" />
+
+                                </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -305,14 +317,48 @@
 
                         <!-- Empty track lanes -->
                         <StackPanel>
-
-                            <ItemsControl ItemsSource="{Binding Project.Tracks}">
+                            
+                            <!-- Timeline track lanes -->
+                            <ItemsControl ItemsSource="{Binding TimelineTracks}">
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="models:TimelineTrack">
+                                    <DataTemplate x:DataType="viewModels:TimelineTrackViewModel">
+
                                         <Border Height="28"
                                                 Background="{StaticResource TrackBackgroundBrush}"
                                                 BorderBrush="{StaticResource DividerBrush}"
-                                                BorderThickness="0,0,0,1"/>
+                                                BorderThickness="0,0,0,1">
+
+                                            <ItemsControl ItemsSource="{Binding AudioClips}">
+
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Orientation="Horizontal"/>
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="viewModels:TimelineAudioClipViewModel">
+
+                                                        <Border Width="{Binding Width}"
+                                                                Height="22"
+                                                                Margin="3"
+                                                                CornerRadius="3"
+                                                                Background="{StaticResource AudioClipBackgroundBrush}">
+
+                                                            <TextBlock Text="{Binding DisplayText}"
+                                                                       Foreground="White"
+                                                                       VerticalAlignment="Center"
+                                                                       HorizontalAlignment="Center"/>
+
+                                                        </Border>
+
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+
+                                            </ItemsControl>
+
+                                        </Border>
+
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
