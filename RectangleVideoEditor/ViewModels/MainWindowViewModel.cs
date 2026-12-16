@@ -75,6 +75,19 @@ public class MainWindowViewModel
         );
     }
 
+    public TimelineAudioClip AddAudioClip(
+    AudioAsset audioAsset,
+    TimelineTrack audioTrack,
+    int startFrame)
+    {
+        return TimelineAudioClipService.AddClip(
+            Project,
+            audioAsset,
+            audioTrack,
+            startFrame
+        );
+    }
+
     public MainWindowViewModel()
     {
         // Temporarily generate the test frame.
