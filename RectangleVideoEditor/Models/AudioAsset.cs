@@ -36,7 +36,9 @@ public class AudioAsset
                 .TrimStart('.')
                 .ToUpperInvariant();
 
-            return $"{Name} ({extension})";
+            string duration = Duration.ToString(@"hh\:mm\:ss");
+
+            return $"{Name} ({extension}) - {duration}";
         }
     }
 }
