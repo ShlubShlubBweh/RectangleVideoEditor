@@ -87,9 +87,25 @@ public class AudioAssetImporter
             return existingAsset;
         }
 
+        var mediaResult = MediaFile.Read(sourceFilePath);
+
+        if (!mediaResult.IsSuccess)
+        {
+            throw new InvalidDataException(
+                $"Unable to read audio metadata: {mediaResult.Error}"
+            );
+        }
+
+        if (mediaResult.File is not IMediaFile mediaFile)
+        {
+            throw new InvalidDataException(
+                "The audio file does not expose readable audio properties."
+            );
+        }
+
         TimeSpan duration;
 
-        using (IMediaFile mediaFile = MediaFile.Open(sourceFilePath))
+        using (mediaFile)
         {
             var audioProperties = mediaFile.AudioProperties;
 
