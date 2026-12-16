@@ -30,11 +30,11 @@ public class Project
     public List<TimelineEffect> TimelineEffects { get; set; } = new();
 
     // All audio clips placed on the project's timeline.
-    public List<TimelineAudioClip> TimelineAudioClips { get; set; } = new();
+    public ObservableCollection<TimelineAudioClip> TimelineAudioClips { get; set; } = new();
 
     // All images available to the project (yet to be turned into sprites).
     public List<SpriteAsset> SpriteAssets { get; set; } = new();
 
     // All audio files available to the project.
-    public List<AudioAsset> AudioAssets { get; set; } = new();
+    public ObservableCollection<AudioAsset> AudioAssets { get; set; } = new();
 }

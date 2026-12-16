@@ -22,4 +22,21 @@ public class AudioAsset
     /// The path to the audio file, relative to the project directory.
     /// </summary>
     public string RelativePath { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The duration of the audio file.
+    /// </summary>
+    public TimeSpan Duration { get; set; }
+
+    public string DisplayName
+    {
+        get
+        {
+            string extension = System.IO.Path.GetExtension(RelativePath)
+                .TrimStart('.')
+                .ToUpperInvariant();
+
+            return $"{Name} ({extension})";
+        }
+    }
 }
