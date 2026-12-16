@@ -1,7 +1,8 @@
 ﻿
+using System.Collections.ObjectModel;
 using RectangleVideoEditor.Models;
-using RectangleVideoEditor.Services;
 using RectangleVideoEditor.Preview;
+using RectangleVideoEditor.Services;
 using RectangleVideoEditor.Services.Audio;
 
 namespace RectangleVideoEditor.ViewModels;
@@ -12,6 +13,8 @@ namespace RectangleVideoEditor.ViewModels;
 public class MainWindowViewModel
 {
     public Project Project { get; }
+    public ObservableCollection<TimelineTrackViewModel> TimelineTracks { get; }
+    = new();
     public ProcessedFrame PreviewFrame { get; }
 
     /// <summary>
@@ -40,6 +43,7 @@ public class MainWindowViewModel
         };
 
         Project.Tracks.Add(newTrack);
+        TimelineTracks.Add(new TimelineTrackViewModel(newTrack));
     }
 
     public void AddAudioTrack()
@@ -63,6 +67,7 @@ public class MainWindowViewModel
         };
 
         Project.Tracks.Add(newTrack);
+        TimelineTracks.Add(new TimelineTrackViewModel(newTrack));
     }
 
     public AudioAsset ImportAudio(string sourceFilePath)
@@ -80,12 +85,59 @@ public class MainWindowViewModel
     TimelineTrack audioTrack,
     int startFrame)
     {
-        return TimelineAudioClipService.AddClip(
+        var clip = TimelineAudioClipService.AddClip(
             Project,
             audioAsset,
             audioTrack,
             startFrame
         );
+
+        // Find the ViewModel corresponding to the audio track.
+        foreach (var trackViewModel in TimelineTracks)
+        {
+            if (trackViewModel.Track.Id == audioTrack.Id)
+            {
+                trackViewModel.AudioClips.Add(clip);
+                break;
+            }
+        }
+
+        return clip;
+    }
+
+    public TimelineAudioClip AddAudioClipToFirstAudioTrack(
+    AudioAsset audioAsset)
+    {
+        TimelineTrack? audioTrack = null;
+
+        // Find the first existing audio track.
+        foreach (var track in Project.Tracks)
+        {
+            if (track.Type == TimelineTrackType.Audio)
+            {
+                audioTrack = track;
+                break;
+            }
+        }
+
+        // Create an audio track if none exists.
+        if (audioTrack == null)
+        {
+            AddAudioTrack();
+
+            // Find the newly created audio track.
+            foreach (var track in Project.Tracks)
+            {
+                if (track.Type == TimelineTrackType.Audio)
+                {
+                    audioTrack = track;
+                    break;
+                }
+            }
+        }
+
+        // Place the audio clip at the beginning of the timeline.
+        return AddAudioClip(audioAsset, audioTrack!, 0);
     }
 
     public MainWindowViewModel()
@@ -95,6 +147,13 @@ public class MainWindowViewModel
         var result = previewTestRunner.CreateTestFrame();
 
         Project = result.Project;
+
+        // Create a ViewModel for each track already in the project.
+        foreach (var track in Project.Tracks)
+        {
+            TimelineTracks.Add(new TimelineTrackViewModel(track));
+        }
+
         PreviewFrame = result.Frame;
     }
 }
