@@ -21,6 +21,7 @@
         <SolidColorBrush x:Key="TimelineBackgroundBrush" Color="#1B1B1B"/>
         <SolidColorBrush x:Key="TrackBackgroundBrush" Color="#222222"/>
         <SolidColorBrush x:Key="AlternateTrackBackgroundBrush" Color="#1E1E1E"/>
+        <SolidColorBrush x:Key="AudioClipBackgroundBrush" Color="#FF356B91"/>
 
         <!-- Borders and separators -->
         <SolidColorBrush x:Key="DividerBrush" Color="#444444"/>

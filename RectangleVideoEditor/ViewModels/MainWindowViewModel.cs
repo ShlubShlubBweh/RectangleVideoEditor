@@ -97,7 +97,13 @@ public class MainWindowViewModel
         {
             if (trackViewModel.Track.Id == audioTrack.Id)
             {
-                trackViewModel.AudioClips.Add(clip);
+                trackViewModel.AudioClips.Add(
+                    new TimelineAudioClipViewModel(
+                        clip,
+                        audioAsset,
+                        Project.FramesPerSecond
+                    )
+                );
                 break;
             }
         }

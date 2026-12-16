@@ -11,7 +11,7 @@ public class TimelineTrackViewModel
 {
     public TimelineTrack Track { get; }
 
-    public ObservableCollection<TimelineAudioClip> AudioClips { get; }
+    public ObservableCollection<TimelineAudioClipViewModel> AudioClips { get; }
         = new();
 
     public TimelineTrackViewModel(TimelineTrack track)
