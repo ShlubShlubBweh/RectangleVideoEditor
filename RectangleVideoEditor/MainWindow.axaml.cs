@@ -93,6 +93,23 @@ public partial class MainWindow : Window
         viewModel.AddAudioTrack();
     }
 
+    // Called when clicking Add beside an audio asset.
+    private void AddAudioAssetToTimeline_Click(
+        object? sender,
+        RoutedEventArgs e)
+    {
+        if (sender is not Button button)
+            return;
+
+        if (button.DataContext is not Models.AudioAsset audioAsset)
+            return;
+
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        viewModel.AddAudioClipToFirstAudioTrack(audioAsset);
+    }
+
     // Called when clicking the button to set Fit mode to On.
     private void FitPreview_Click(
     object? sender,
