@@ -1,10 +1,13 @@
-﻿
-using System;
+﻿using System;
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
-using RectangleVideoEditor.Rendering;
-using RectangleVideoEditor.ViewModels;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using RectangleVideoEditor.Preview;
+using RectangleVideoEditor.Rendering;
+using RectangleVideoEditor.Services.Audio;
+using RectangleVideoEditor.ViewModels;
 
 namespace RectangleVideoEditor;
 
@@ -31,6 +34,8 @@ public partial class MainWindow : Window
         );
     }
 
+    // Called whenever the pointer hovers the video preview viewport,
+    // and there's a mouse wheel input.
     private void PreviewViewport_PointerWheelChanged(
     object? sender,
     PointerWheelEventArgs e)
@@ -102,6 +107,49 @@ public partial class MainWindow : Window
             PreviewViewport.Bounds.Width,
             PreviewViewport.Bounds.Height
         );
+    }
+
+    // Called when clicking the audio import option from the menu.
+    private async void ImportAudio_Click(
+        object? sender,
+        Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        var selectedFiles = await StorageProvider.OpenFilePickerAsync(
+            new FilePickerOpenOptions
+            {
+                Title = "Import Audio",
+                AllowMultiple = false,
+                FileTypeFilter = new[]
+                {
+                new FilePickerFileType("Audio files")
+                {
+                    Patterns = AudioImportSettings.SupportedExtensions
+                        .Select(extension => $"*{extension}")
+                        .ToArray()
+                }
+                }
+            }
+        );
+
+        // Stop if the user cancelled the file picker.
+        if (selectedFiles.Count == 0)
+            return;
+
+        // Get the selected file.
+        using var selectedFile = selectedFiles[0];
+
+        // Get its local filesystem path.
+        string? sourceFilePath = selectedFile.TryGetLocalPath();
+
+        if (sourceFilePath == null)
+            return;
+
+        // Get the current project.
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        // Import the audio file into the project.
+        viewModel.ImportAudio(sourceFilePath);
     }
 
     public MainWindow()
