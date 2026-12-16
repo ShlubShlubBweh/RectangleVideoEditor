@@ -280,7 +280,8 @@
 
                 <!-- Timeline workspace -->
                 <Border Grid.Column="2"
-                        Background="{StaticResource TimelineBackgroundBrush}">
+                        Background="{StaticResource TimelineBackgroundBrush}"
+                        ClipToBounds="True">
 
                     <StackPanel>
 
@@ -332,16 +333,24 @@
 
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
-                                                        <StackPanel Orientation="Horizontal"/>
+                                                        <Canvas ClipToBounds="True"/>
                                                     </ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>
+
+                                                <ItemsControl.Styles>
+                                                    <Style Selector="ContentPresenter"
+                                                           x:DataType="viewModels:TimelineAudioClipViewModel">
+                                                        <Setter Property="Canvas.Left"
+                                                                Value="{Binding Left}"/>
+                                                    </Style>
+                                                </ItemsControl.Styles>
 
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="viewModels:TimelineAudioClipViewModel">
 
                                                         <Border Width="{Binding Width}"
                                                                 Height="22"
-                                                                Margin="3"
+                                                                Margin="0,3"
                                                                 CornerRadius="3"
                                                                 Background="{StaticResource AudioClipBackgroundBrush}">
 
