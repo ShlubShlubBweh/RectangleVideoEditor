@@ -9,7 +9,7 @@
         Title="RectangleVideoEditor"
         Width="900"
         Height="650">
-    <!-- Consider introduce compiled bindings later on (x:CompileBindings is currently false) -->
+    <!-- Consider introducing compiled bindings later on (x:CompileBindings is currently false) -->
 
     <Grid Background="{StaticResource HeaderBackgroundBrush}">
 
@@ -118,6 +118,24 @@
                         <TextBlock Text="{Binding Project.FramesPerSecond}"
                                    Foreground="White"/>
                     </StackPanel>
+
+                    <Separator />
+
+                    <!-- Audio assets list -->
+                    <TextBlock
+                        Text="Audio assets"
+                        FontWeight="Bold"
+                        Margin="0,12,0,4" />
+
+                    <ItemsControl ItemsSource="{Binding Project.AudioAssets}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:AudioAsset">
+                                <TextBlock
+                                    Text="{Binding DisplayName}"
+                                    Margin="0,2" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
                 </StackPanel>
 

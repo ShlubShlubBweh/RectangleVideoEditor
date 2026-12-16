@@ -107,6 +107,11 @@ I currently settle on this design because I'm still unsure of whether and how Lu
 I think it would be welcome to profit of the flexibility of Lua scripts to help rendering sprites.
 But we're still currently building the timeline/tracks implementation, so I think this should wait, and that the current architecture should be rather friendly with introducing script-sprite interactions later on.
 
+--- 
+
+(Currently at "project C#(31)")
+When importing audio files, 2 files with the same file name will be considered duplicates (even if their content aren't). Probably gonna adjust that.
+
 
 # Feelings
 

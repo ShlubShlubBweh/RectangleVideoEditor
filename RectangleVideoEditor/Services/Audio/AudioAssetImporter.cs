@@ -1,9 +1,9 @@
 ﻿
 using System;
-using System.Linq;
-using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using RectangleVideoEditor.Models;
+using TagLibSharp2.Core;
 
 namespace RectangleVideoEditor.Services.Audio;
 
@@ -65,6 +65,44 @@ public class AudioAssetImporter
             );
         }
 
+        string assetName = Path.GetFileNameWithoutExtension(sourceFilePath);
+
+        AudioAsset? existingAsset = project.AudioAssets.FirstOrDefault(
+            asset =>
+                string.Equals(
+                    asset.Name,
+                    assetName,
+                    StringComparison.OrdinalIgnoreCase
+                )
+                &&
+                string.Equals(
+                    Path.GetExtension(asset.RelativePath),
+                    fileExtension,
+                    StringComparison.OrdinalIgnoreCase
+                )
+        );
+
+        if (existingAsset != null)
+        {
+            return existingAsset;
+        }
+
+        TimeSpan duration;
+
+        using (IMediaFile mediaFile = MediaFile.Open(sourceFilePath))
+        {
+            var audioProperties = mediaFile.AudioProperties;
+
+            if (audioProperties == null)
+            {
+                throw new InvalidDataException(
+                    "The audio file does not contain readable audio properties."
+                );
+            }
+
+            duration = audioProperties.Duration;
+        }
+
         string fileName = Guid.NewGuid() + fileExtension;
 
         string destinationPath = Path.Combine(
@@ -78,8 +116,9 @@ public class AudioAssetImporter
 
         var asset = new AudioAsset
         {
-            Name = Path.GetFileNameWithoutExtension(sourceFilePath),
-            RelativePath = $"{AudioImportSettings.AudioAssetsRelativeDirectory}/{fileName}"
+            Name = assetName,
+            RelativePath = $"{AudioImportSettings.AudioAssetsRelativeDirectory}/{fileName}",
+            Duration = duration
         };
 
         project.AudioAssets.Add(asset);
