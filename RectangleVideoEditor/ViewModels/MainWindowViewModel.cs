@@ -1,5 +1,6 @@
 ﻿
 using System.Collections.ObjectModel;
+using Avalonia.Remote.Protocol.Designer;
 using RectangleVideoEditor.Models;
 using RectangleVideoEditor.Preview;
 using RectangleVideoEditor.Services;
@@ -70,6 +71,8 @@ public class MainWindowViewModel
         TimelineTracks.Add(new TimelineTrackViewModel(newTrack));
     }
 
+
+
     public AudioAsset ImportAudio(string sourceFilePath)
     {
         var importer = new AudioAssetImporter();
@@ -81,9 +84,9 @@ public class MainWindowViewModel
     }
 
     public TimelineAudioClip AddAudioClip(
-    AudioAsset audioAsset,
-    TimelineTrack audioTrack,
-    int startFrame)
+        AudioAsset audioAsset,
+        TimelineTrack audioTrack,
+        int startFrame)
     {
         var clip = TimelineAudioClipService.AddClip(
             Project,
