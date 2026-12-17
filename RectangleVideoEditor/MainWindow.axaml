@@ -212,19 +212,9 @@
                     <StackPanel>
 
                         <Border Height="28"
-                                BorderBrush="{StaticResource DividerBrush}"
-                                BorderThickness="0,0,0,1"
-                                PointerPressed="TrackHeader_PointerPressed">
-
-                            <Border.Background>
-                                <MultiBinding Converter="{StaticResource TrackSelectionBackgroundConverter}">
-                                    <Binding Path="IsSelected"/>
-                                    <Binding Path="IsPrimarySelected"/>
-                                    <Binding Source="{StaticResource SelectedTrackBrush}"/>
-                                    <Binding Source="{StaticResource PrimarySelectedTrackBrush}"/>
-                                    <Binding Source="{StaticResource HeaderBackgroundBrush}"/>
-                                </MultiBinding>
-                            </Border.Background>
+                            Background="{StaticResource HeaderBackgroundBrush}"
+                            BorderBrush="{StaticResource DividerBrush}"
+                            BorderThickness="0,0,0,1">
 
                             <Grid ColumnDefinitions="*,Auto,Auto">
                                 <TextBlock Grid.Column="0"
@@ -257,8 +247,19 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="viewModels:TimelineTrackViewModel">
                                     <Border Height="28"
-                                            BorderBrush="{StaticResource DividerBrush}"
-                                            BorderThickness="0,0,0,1">
+                                        BorderBrush="{StaticResource DividerBrush}"
+                                        BorderThickness="0,0,0,1"
+                                        PointerPressed="TrackHeader_PointerPressed">
+
+                                    <Border.Background>
+                                        <MultiBinding Converter="{StaticResource TrackSelectionBackgroundConverter}">
+                                            <Binding Path="IsSelected"/>
+                                            <Binding Path="IsPrimarySelected"/>
+                                            <Binding Source="{StaticResource SelectedTrackBrush}"/>
+                                            <Binding Source="{StaticResource PrimarySelectedTrackBrush}"/>
+                                            <Binding Source="{StaticResource HeaderBackgroundBrush}"/>
+                                        </MultiBinding>
+                                    </Border.Background>
                                         <StackPanel Orientation="Horizontal"
                                                     Spacing="8"
                                                     VerticalAlignment="Center"
