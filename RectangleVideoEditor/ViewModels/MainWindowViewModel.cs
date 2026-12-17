@@ -171,39 +171,41 @@ public class MainWindowViewModel
         return clip;
     }
 
-    public TimelineAudioClip AddAudioClipToFirstAudioTrack(
-    AudioAsset audioAsset)
+    public TimelineAudioClip AddAudioClipToAppropriateTrack(
+        AudioAsset audioAsset)
     {
-        TimelineTrack? audioTrack = null;
+        TimelineTrackViewModel? audioTrackViewModel = null;
 
-        // Find the first existing audio track.
-        foreach (var track in Project.Tracks)
+        // Prefer the primary selected track if it is an audio track.
+        if (PrimarySelectedTrack?.Track.Type == TimelineTrackType.Audio)
         {
-            if (track.Type == TimelineTrackType.Audio)
+            audioTrackViewModel = PrimarySelectedTrack;
+        }
+        else
+        {
+            // Otherwise, find the first available audio track.
+            foreach (var trackViewModel in AudioTracks)
             {
-                audioTrack = track;
+                audioTrackViewModel = trackViewModel;
                 break;
             }
         }
 
         // Create an audio track if none exists.
-        if (audioTrack == null)
+        if (audioTrackViewModel == null)
         {
             AddAudioTrack();
 
-            // Find the newly created audio track.
-            foreach (var track in Project.Tracks)
-            {
-                if (track.Type == TimelineTrackType.Audio)
-                {
-                    audioTrack = track;
-                    break;
-                }
-            }
+            // The newly created audio track is the last one in the collection.
+            audioTrackViewModel = AudioTracks[AudioTracks.Count - 1];
         }
 
         // Place the audio clip at the beginning of the timeline.
-        return AddAudioClip(audioAsset, audioTrack!, 0);
+        return AddAudioClip(
+            audioAsset,
+            audioTrackViewModel.Track,
+            0
+        );
     }
 
     public MainWindowViewModel()

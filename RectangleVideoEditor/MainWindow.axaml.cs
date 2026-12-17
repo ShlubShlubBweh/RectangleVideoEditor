@@ -128,7 +128,7 @@ public partial class MainWindow : Window
         if (DataContext is not MainWindowViewModel viewModel)
             return;
 
-        viewModel.AddAudioClipToFirstAudioTrack(audioAsset);
+        viewModel.AddAudioClipToAppropriateTrack(audioAsset);
     }
 
     // Called when clicking the button to set Fit mode to On.
