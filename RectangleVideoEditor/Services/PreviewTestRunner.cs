@@ -2,6 +2,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Collections.Generic;
 using RectangleVideoEditor.Models;
 using RectangleVideoEditor.Processing;
 using RectangleVideoEditor.Rendering;
@@ -262,7 +263,12 @@ public sealed class PreviewTestRunner
             PackId = selectedMetadata.Id,
             PackVersion = selectedMetadata.Version,
             EffectScriptPath = selectedEffect.RelativePath,
-            
+
+            AssetAssignments = new Dictionary<string, Guid>
+            {
+                ["heroImage"] = project.SpriteAssets[0].Id
+            },
+
             TrackId = videoTrack.Id,
 
             StartFrame = 0,
