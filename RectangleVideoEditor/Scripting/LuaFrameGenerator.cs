@@ -25,11 +25,12 @@ public class LuaFrameGenerator
     /// <exception cref="ArgumentOutOfRangeException"></exception>
     /// <exception cref="InvalidOperationException"></exception>
     public FrameData GenerateFrame(
-    string script,
-    double elapsedSeconds,
-    LoadedScriptPackLibraries currentPackLibraries,
-    ScriptPackRuntimeCatalog runtimeCatalog,
-    IReadOnlyDictionary<string, double>? parameters = null)
+        string script,
+        double elapsedSeconds,
+        LoadedScriptPackLibraries currentPackLibraries,
+        ScriptPackRuntimeCatalog runtimeCatalog,
+        IReadOnlyDictionary<string, double>? parameters = null,
+        IReadOnlyDictionary<string, SpriteAsset>? assets = null)
     {
 
         ArgumentNullException.ThrowIfNull(script);
@@ -62,10 +63,41 @@ public class LuaFrameGenerator
         LuaTable luaParameters = lua.GetTable("__timelineParameters");
 
         // Create a Lua table containing the assets assigned to this effect.
-        // Asset assignments will be implemented in a later step.
         lua.NewTable("__timelineAssets");
 
         LuaTable luaAssets = lua.GetTable("__timelineAssets");
+
+        if (assets != null)
+        {
+            int assetIndex = 0;
+
+            foreach (var asset in assets)
+            {
+                if (string.IsNullOrWhiteSpace(asset.Key))
+                {
+                    throw new ArgumentException(
+                        "Asset slot names cannot be empty or whitespace."
+                    );
+                }
+
+                ArgumentNullException.ThrowIfNull(asset.Value);
+
+                string tableName = $"__timelineAsset{assetIndex}";
+                lua.NewTable(tableName);
+
+                LuaTable luaAsset = lua.GetTable(tableName);
+
+                // The image ID is an opaque handle that Lua can pass back
+                // to the C# drawing system.
+                luaAsset["image"] = asset.Value.Id.ToString("D");
+                luaAsset["width"] = asset.Value.PixelWidth;
+                luaAsset["height"] = asset.Value.PixelHeight;
+
+                luaAssets[asset.Key] = luaAsset;
+
+                assetIndex++;
+            }
+        }
 
         if (parameters != null)
         {

@@ -100,13 +100,87 @@ public class TimelineFrameGenerator
                     (frameNumber - timelineEffect.StartFrame) /
                     (double)project.FramesPerSecond;
 
+                // Resolve the assets assigned to this timeline effect.
+                var assignedAssets = new Dictionary<string, SpriteAsset>();
+
+                // An effect cannot assign an asset to a slot it hasn't declared.
+                foreach (var assignment in timelineEffect.AssetAssignments)
+                {
+                    if (!effectScript.Metadata.AssetSlots.ContainsKey(assignment.Key))
+                    {
+                        throw new InvalidOperationException(
+                            $"Asset slot '{assignment.Key}' is not declared by " +
+                            $"effect '{timelineEffect.EffectScriptPath}'."
+                        );
+                    }
+                }
+
+                // Resolve each declared image slot.
+                foreach (var slot in effectScript.Metadata.AssetSlots)
+                {
+                    string slotName = slot.Key;
+                    EffectAssetSlotMetadata slotMetadata = slot.Value;
+
+                    // Animation assets will be implemented in a later step.
+                    if (slotMetadata.AssetType == "animation")
+                    {
+                        if (slotMetadata.Required ||
+                            timelineEffect.AssetAssignments.ContainsKey(slotName))
+                        {
+                            throw new NotSupportedException(
+                                $"Animation asset slot '{slotName}' is not supported yet."
+                            );
+                        }
+
+                        continue;
+                    }
+
+                    if (slotMetadata.AssetType != "image")
+                    {
+                        throw new InvalidOperationException(
+                            $"Asset slot '{slotName}' has unsupported asset type " +
+                            $"'{slotMetadata.AssetType}'."
+                        );
+                    }
+
+                    // Check whether an asset has been assigned to this slot.
+                    if (!timelineEffect.AssetAssignments.TryGetValue(
+                        slotName,
+                        out Guid assetId))
+                    {
+                        if (slotMetadata.Required)
+                        {
+                            throw new InvalidOperationException(
+                                $"Required image asset slot '{slotName}' has no assigned asset."
+                            );
+                        }
+
+                        continue;
+                    }
+
+                    // Find the assigned asset in the project.
+                    SpriteAsset? spriteAsset = project.SpriteAssets.Find(asset =>
+                        asset.Id == assetId
+                    );
+
+                    if (spriteAsset == null)
+                    {
+                        throw new InvalidOperationException(
+                            $"Could not find image asset {assetId} assigned to slot '{slotName}'."
+                        );
+                    }
+
+                    assignedAssets.Add(slotName, spriteAsset);
+                }
+
                 // Execute the Lua script.
                 FrameData generatedFrame = _luaFrameGenerator.GenerateFrame(
                     effectScript.SourceCode,
                     elapsedSeconds,
                     currentPackRuntime.Libraries,
                     _runtimeCatalog,
-                    timelineEffect.Parameters
+                    timelineEffect.Parameters,
+                    assignedAssets
                 );
 
                 generatedFrames.Add(generatedFrame);
