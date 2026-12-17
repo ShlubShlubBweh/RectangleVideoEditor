@@ -185,44 +185,65 @@ public class LuaFrameGenerator
             );
         }
 
-        // Convert each Lua rectangle into a C# RectangleData.
+
+        // Convert each Lua drawing instruction into a C# drawing command.
         for (int i = 1; i <= maximumIndex; i++)
         {
-            if (rectangleTable[i] is not LuaTable rectangle)
+            if (rectangleTable[i] is not LuaTable instruction)
             {
                 throw new InvalidOperationException(
-                    $"Rectangle {i} must be a Lua table."
+                    $"Drawing instruction {i} must be a Lua table."
                 );
             }
 
             // Identify the drawing instruction type.
             // Missing skareType is temporarily accepted for backward compatibility.
-            object? skareTypeValue = rectangle["skareType"];
+            object? skareTypeValue = instruction["skareType"];
 
-            if (skareTypeValue != null &&
-                skareTypeValue is not string)
+            if (skareTypeValue != null && skareTypeValue is not string)
             {
                 throw new InvalidOperationException(
                     $"Drawing instruction {i}: field 'skareType' must be a string."
                 );
             }
 
-            if (skareTypeValue is string skareType &&
-                skareType != SkareDrawingTypes.Rectangle)
+            string? skareType = skareTypeValue as string;
+
+            // Rectangle drawing.
+            if (skareType == null || skareType == SkareDrawingTypes.Rectangle)
+            {
+                frame.Commands.Add(new RectangleData
+                {
+                    X = ReadRoundedInteger(instruction, "x", i),
+                    Y = ReadRoundedInteger(instruction, "y", i),
+                    Width = ReadPositiveInteger(instruction, "width", i),
+                    Height = ReadPositiveInteger(instruction, "height", i),
+                    ColorIndex = ReadColorIndex(instruction, i)
+                });
+            }
+            // Sprite drawing.
+            else if (skareType == SkareDrawingTypes.Sprite)
+            {
+                frame.Commands.Add(new SpriteData
+                {
+                    AssetId = ReadGuid(instruction, "source", i),
+
+                    X = ReadRoundedInteger(instruction, "x", i),
+                    Y = ReadRoundedInteger(instruction, "y", i),
+
+                    SourceX = ReadRoundedInteger(instruction, "sourceX", i),
+                    SourceY = ReadRoundedInteger(instruction, "sourceY", i),
+
+                    Width = ReadPositiveInteger(instruction, "width", i),
+                    Height = ReadPositiveInteger(instruction, "height", i)
+                });
+            }
+            else
             {
                 throw new InvalidOperationException(
                     $"Drawing instruction {i}: unsupported drawing type '{skareType}'."
                 );
             }
-
-            frame.Commands.Add(new RectangleData
-            {
-                X = ReadRoundedInteger(rectangle, "x", i),
-                Y = ReadRoundedInteger(rectangle, "y", i),
-                Width = ReadPositiveInteger(rectangle, "width", i),
-                Height = ReadPositiveInteger(rectangle, "height", i),
-                ColorIndex = ReadColorIndex(rectangle, i)
-            });
         }
 
         return frame;
@@ -286,6 +307,27 @@ public class LuaFrameGenerator
         }
 
         return (int)number;
+    }
+
+
+    private static Guid ReadGuid(
+        LuaTable table,
+        string field,
+        int instructionIndex)
+    {
+        object? value = table[field];
+
+        if (value is not string guidString ||
+            !Guid.TryParse(guidString, out Guid assetId) ||
+            assetId == Guid.Empty)
+        {
+            throw new InvalidOperationException(
+                $"Drawing instruction {instructionIndex}: " +
+                $"field '{field}' must contain a valid asset ID."
+            );
+        }
+
+        return assetId;
     }
 
     private static double ReadNumber(
