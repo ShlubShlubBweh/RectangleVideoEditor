@@ -112,6 +112,10 @@ But we're still currently building the timeline/tracks implementation, so I thin
 (Currently at "project C#(31)")
 When importing audio files, 2 files with the same file name will be considered duplicates (even if their content aren't). Probably gonna adjust that.
 
+---
+
+(projet C#(37))
+Settled on the design to have Lua scripts handle images and animations.
 
 # Feelings
 
