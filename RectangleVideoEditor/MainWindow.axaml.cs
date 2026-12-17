@@ -84,13 +84,34 @@ public partial class MainWindow : Window
 
     // Called when clicking the button to add an Audio track.
     private void AddAudioTrack_Click(
-    object? sender,
-    Avalonia.Interactivity.RoutedEventArgs e)
+        object? sender,
+        Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel viewModel)
             return;
 
         viewModel.AddAudioTrack();
+    }
+
+    // Called when clicking a track header.
+    private void TrackHeader_PointerPressed(
+        object? sender,
+        PointerPressedEventArgs e)
+    {
+        if (sender is not Border border)
+            return;
+
+        if (border.DataContext is not TimelineTrackViewModel trackViewModel)
+            return;
+
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        // Check whether Shift is currently held.
+        bool extendSelection =
+            (e.KeyModifiers & KeyModifiers.Shift) != 0;
+
+        viewModel.SelectTrack(trackViewModel, extendSelection);
     }
 
     // Called when clicking Add beside an audio asset.

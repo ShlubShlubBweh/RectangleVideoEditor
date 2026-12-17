@@ -212,9 +212,19 @@
                     <StackPanel>
 
                         <Border Height="28"
-                                Background="{StaticResource HeaderBackgroundBrush}"
                                 BorderBrush="{StaticResource DividerBrush}"
-                                BorderThickness="0,0,0,1">
+                                BorderThickness="0,0,0,1"
+                                PointerPressed="TrackHeader_PointerPressed">
+
+                            <Border.Background>
+                                <MultiBinding Converter="{StaticResource TrackSelectionBackgroundConverter}">
+                                    <Binding Path="IsSelected"/>
+                                    <Binding Path="IsPrimarySelected"/>
+                                    <Binding Source="{StaticResource SelectedTrackBrush}"/>
+                                    <Binding Source="{StaticResource PrimarySelectedTrackBrush}"/>
+                                    <Binding Source="{StaticResource HeaderBackgroundBrush}"/>
+                                </MultiBinding>
+                            </Border.Background>
 
                             <Grid ColumnDefinitions="*,Auto,Auto">
                                 <TextBlock Grid.Column="0"
@@ -243,9 +253,9 @@
                         </Border>
 
 
-                        <ItemsControl ItemsSource="{Binding Project.Tracks}">
+                        <ItemsControl ItemsSource="{Binding TimelineTracks}">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="models:TimelineTrack">
+                                <DataTemplate x:DataType="viewModels:TimelineTrackViewModel">
                                     <Border Height="28"
                                             BorderBrush="{StaticResource DividerBrush}"
                                             BorderThickness="0,0,0,1">
@@ -254,10 +264,10 @@
                                                     VerticalAlignment="Center"
                                                     Margin="8,0">
 
-                                            <TextBlock Text="{Binding Name}"
+                                            <TextBlock Text="{Binding Track.Name}"
                                                        Foreground="White"/>
 
-                                            <TextBlock Text="{Binding Type}"
+                                            <TextBlock Text="{Binding Track.Type}"
                                                        Foreground="{StaticResource SecondaryTextBrush}"/>
 
                                         </StackPanel>

@@ -19,9 +19,14 @@ public class MainWindowViewModel
     public ObservableCollection<TimelineTrackViewModel> TimelineTracks { get; }
     = new();
     // The audio tracks among all the tracks in the project.
-    public ObservableCollection<TimelineTrackViewModel> AudioTracks { get; }
-    = new();
-    public TimelineTrackViewModel? SelectedAudioTrack { get; set; }
+    public ObservableCollection<TimelineTrackViewModel> AudioTracks { get; } = new();
+
+    // All currently selected tracks.
+    public ObservableCollection<TimelineTrackViewModel> SelectedTracks { get; } = new();
+
+    // The primary selected track.
+    public TimelineTrackViewModel? PrimarySelectedTrack { get; set; }
+
     public ProcessedFrame PreviewFrame { get; }
 
     /// <summary>
@@ -80,10 +85,49 @@ public class MainWindowViewModel
         TimelineTracks.Add(trackViewModel);
         AudioTracks.Add(trackViewModel);
 
-        // Select this track if no audio track is currently selected.
-        SelectedAudioTrack ??= trackViewModel;
+        // Select this track if no track is currently selected.
+        if (PrimarySelectedTrack == null)
+        {
+            SelectedTracks.Add(trackViewModel);
+            PrimarySelectedTrack = trackViewModel;
+
+            trackViewModel.IsSelected = true;
+            trackViewModel.IsPrimarySelected = true;
+        }
     }
 
+
+    /// <summary>
+    /// Selects a track, optionally extending the current selection.
+    /// </summary>
+    public void SelectTrack(
+        TimelineTrackViewModel track,
+        bool extendSelection)
+    {
+        // Replace the current selection if it is not being extended.
+        if (!extendSelection)
+        {
+            SelectedTracks.Clear();
+        }
+
+        // Add the track if it isn't already selected.
+        if (!SelectedTracks.Contains(track))
+        {
+            SelectedTracks.Add(track);
+        }
+
+        // Update the visual selection state of every track.
+        foreach (TimelineTrackViewModel trackViewModel in TimelineTracks)
+        {
+            trackViewModel.IsSelected = SelectedTracks.Contains(trackViewModel);
+
+            trackViewModel.IsPrimarySelected =
+                trackViewModel == track;
+        }
+
+        // The clicked track becomes the primary selected track.
+        PrimarySelectedTrack = track;
+    }
 
 
     public AudioAsset ImportAudio(string sourceFilePath)
@@ -183,7 +227,14 @@ public class MainWindowViewModel
                 AudioTracks.Add(trackViewModel);
 
                 // Select the first available audio track.
-                SelectedAudioTrack ??= trackViewModel;
+                if (PrimarySelectedTrack == null)
+                {
+                    SelectedTracks.Add(trackViewModel);
+                    PrimarySelectedTrack = trackViewModel;
+
+                    trackViewModel.IsSelected = true;
+                    trackViewModel.IsPrimarySelected = true;
+                }
             }
         }
 
