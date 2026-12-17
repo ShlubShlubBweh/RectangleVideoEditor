@@ -23,13 +23,20 @@ public class LoadedEffectScript
     /// </summary>
     public string SourceCode { get; }
 
+    /// <summary>
+    /// Metadata declared by the effect script.
+    /// </summary>
+    public EffectScriptMetadata Metadata { get; }
+
     public LoadedEffectScript(
         ResolvedScriptPack pack,
         string relativePath,
-        string sourceCode)
+        string sourceCode,
+        EffectScriptMetadata metadata)
     {
         Pack = pack ?? throw new ArgumentNullException(nameof(pack));
         RelativePath = relativePath ?? throw new ArgumentNullException(nameof(relativePath));
         SourceCode = sourceCode ?? throw new ArgumentNullException(nameof(sourceCode));
+        Metadata = metadata ?? throw new ArgumentNullException(nameof(metadata));
     }
 }
