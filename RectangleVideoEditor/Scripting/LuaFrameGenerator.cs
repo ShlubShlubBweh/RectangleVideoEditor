@@ -61,6 +61,12 @@ public class LuaFrameGenerator
 
         LuaTable luaParameters = lua.GetTable("__timelineParameters");
 
+        // Create a Lua table containing the assets assigned to this effect.
+        // Asset assignments will be implemented in a later step.
+        lua.NewTable("__timelineAssets");
+
+        LuaTable luaAssets = lua.GetTable("__timelineAssets");
+
         if (parameters != null)
         {
             foreach (var parameter in parameters)
@@ -99,7 +105,8 @@ public class LuaFrameGenerator
         // Execute draw() and retrieve its returned table.
         object[] results = drawFunction.Call(
             elapsedSeconds,
-            luaParameters
+            luaParameters,
+            luaAssets
         );
 
         if (results.Length != 1 || results[0] is not LuaTable rectangleTable)
@@ -153,6 +160,26 @@ public class LuaFrameGenerator
             {
                 throw new InvalidOperationException(
                     $"Rectangle {i} must be a Lua table."
+                );
+            }
+
+            // Identify the drawing instruction type.
+            // Missing skareType is temporarily accepted for backward compatibility.
+            object? skareTypeValue = rectangle["skareType"];
+
+            if (skareTypeValue != null &&
+                skareTypeValue is not string)
+            {
+                throw new InvalidOperationException(
+                    $"Drawing instruction {i}: field 'skareType' must be a string."
+                );
+            }
+
+            if (skareTypeValue is string skareType &&
+                skareType != SkareDrawingTypes.Rectangle)
+            {
+                throw new InvalidOperationException(
+                    $"Drawing instruction {i}: unsupported drawing type '{skareType}'."
                 );
             }
 
