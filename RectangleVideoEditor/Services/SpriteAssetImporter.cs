@@ -47,7 +47,7 @@ public class SpriteAssetImporter
 
         return new SpriteAsset
         {
-            Id = Guid.NewGuid(),
+            Id = assetId,
             Name = Path.GetFileNameWithoutExtension(filePath),
             PixelWidth = bitmap.PixelSize.Width,
             PixelHeight = bitmap.PixelSize.Height,
