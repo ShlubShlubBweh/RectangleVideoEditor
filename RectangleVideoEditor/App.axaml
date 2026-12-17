@@ -1,6 +1,7 @@
 ﻿<Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="RectangleVideoEditor.App"
+             xmlns:converters="using:RectangleVideoEditor.Converters"
              RequestedThemeVariant="Default">
              <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
 
@@ -22,6 +23,8 @@
         <SolidColorBrush x:Key="TrackBackgroundBrush" Color="#222222"/>
         <SolidColorBrush x:Key="AlternateTrackBackgroundBrush" Color="#1E1E1E"/>
         <SolidColorBrush x:Key="AudioClipBackgroundBrush" Color="#FF356B91"/>
+        <SolidColorBrush x:Key="SelectedTrackBrush" Color="#303F51"/>
+        <SolidColorBrush x:Key="PrimarySelectedTrackBrush" Color="#405A78"/>
 
         <!-- Borders and separators -->
         <SolidColorBrush x:Key="DividerBrush" Color="#444444"/>
@@ -37,6 +40,10 @@
         <!-- Preview colors -->
         <SolidColorBrush x:Key="PreviewBackgroundBrush" Color="#383838"/>
         <SolidColorBrush x:Key="PreviewViewportBackgroundBrush" Color="#171717"/>
+
+        <!-- Converters -->
+        <converters:TrackSelectionBackgroundConverter
+            x:Key="TrackSelectionBackgroundConverter"/>
     </Application.Resources>
 
     <Application.Styles>
