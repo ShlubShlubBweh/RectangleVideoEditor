@@ -14,8 +14,14 @@ namespace RectangleVideoEditor.ViewModels;
 public class MainWindowViewModel
 {
     public Project Project { get; }
+
+    // All the tracks in the project.
     public ObservableCollection<TimelineTrackViewModel> TimelineTracks { get; }
     = new();
+    // The audio tracks among all the tracks in the project.
+    public ObservableCollection<TimelineTrackViewModel> AudioTracks { get; }
+    = new();
+    public TimelineTrackViewModel? SelectedAudioTrack { get; set; }
     public ProcessedFrame PreviewFrame { get; }
 
     /// <summary>
@@ -68,7 +74,14 @@ public class MainWindowViewModel
         };
 
         Project.Tracks.Add(newTrack);
-        TimelineTracks.Add(new TimelineTrackViewModel(newTrack));
+
+        var trackViewModel = new TimelineTrackViewModel(newTrack);
+
+        TimelineTracks.Add(trackViewModel);
+        AudioTracks.Add(trackViewModel);
+
+        // Select this track if no audio track is currently selected.
+        SelectedAudioTrack ??= trackViewModel;
     }
 
 
@@ -158,9 +171,20 @@ public class MainWindowViewModel
         Project = result.Project;
 
         // Create a ViewModel for each track already in the project.
+        // Create a ViewModel for each track already in the project.
         foreach (var track in Project.Tracks)
         {
-            TimelineTracks.Add(new TimelineTrackViewModel(track));
+            var trackViewModel = new TimelineTrackViewModel(track);
+
+            TimelineTracks.Add(trackViewModel);
+
+            if (track.Type == TimelineTrackType.Audio)
+            {
+                AudioTracks.Add(trackViewModel);
+
+                // Select the first available audio track.
+                SelectedAudioTrack ??= trackViewModel;
+            }
         }
 
         PreviewFrame = result.Frame;
