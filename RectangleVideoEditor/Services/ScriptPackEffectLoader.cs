@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using RectangleVideoEditor.Models;
+using RectangleVideoEditor.Scripting;
 
 namespace RectangleVideoEditor.Services;
 
@@ -17,6 +18,7 @@ public class ScriptPackEffectLoader
         ArgumentNullException.ThrowIfNull(pack);
 
         var result = new LoadedScriptPackEffects(pack);
+        var metadataReader = new LuaEffectMetadataReader();
 
         if (!pack.IsValid)
         {
@@ -77,10 +79,15 @@ public class ScriptPackEffectLoader
                 {
                     string sourceCode = File.ReadAllText(filePath);
 
+                    // Retrieve and validate metadata exactly once.
+                    EffectScriptMetadata metadata =
+                        metadataReader.ReadMetadata(sourceCode);
+
                     var effect = new LoadedEffectScript(
                         pack,
                         relativePath,
-                        sourceCode
+                        sourceCode,
+                        metadata
                     );
 
                     result.Effects.Add(effect);
@@ -95,6 +102,12 @@ public class ScriptPackEffectLoader
                 {
                     result.Errors.Add(
                         $"Access denied when reading effect script '{relativePath}': {exception.Message}"
+                    );
+                }
+                catch (Exception exception)
+                {
+                    result.Errors.Add(
+                        $"Could not load effect script '{relativePath}': {exception.Message}"
                     );
                 }
             }

@@ -233,6 +233,20 @@ public sealed class PreviewTestRunner
         LoadedEffectScript selectedEffect =
             selectedRuntime.Effects.Effects[0];
 
+        Debug.WriteLine(
+            $"Effect API version: {selectedEffect.Metadata.ApiVersion}"
+        );
+
+        foreach (var slot in selectedEffect.Metadata.AssetSlots)
+        {
+            Debug.WriteLine(
+                $"Asset slot: {slot.Key} | " +
+                $"Name: {slot.Value.DisplayName} | " +
+                $"Type: {slot.Value.AssetType} | " +
+                $"Required: {slot.Value.Required}"
+            );
+        }
+
         // Create a new video track
         var videoTrack = new TimelineTrack
         {
