@@ -40,4 +40,8 @@ public class TimelineEffect
 
     // Additional parameters to pass to the effect script
     public Dictionary<string, double> Parameters { get; set; } = new();
+
+    // Maps each declared asset slot to its assigned project asset ID.
+    // A missing key means that the slot has no assigned asset.
+    public Dictionary<string, Guid> AssetAssignments { get; set; } = new();
 }
