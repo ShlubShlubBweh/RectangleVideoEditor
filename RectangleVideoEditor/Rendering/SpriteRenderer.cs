@@ -17,6 +17,8 @@ public class SpriteRenderer
 {
     private readonly Dictionary<Guid, CachedImage> _imageCache = new();
 
+    private const int MaximumCachedCropsPerImage = 256;
+
     private sealed class CachedImage
     {
         public required byte[] PngData { get; init; }
@@ -28,6 +30,8 @@ public class SpriteRenderer
         public required byte[] Pixels { get; init; }
 
         public Dictionary<CropCacheKey, byte[]> CropCache { get; } = new();
+        
+        public Queue<CropCacheKey> CropCacheOrder { get; } = new();
     }
 
     private readonly record struct CropCacheKey(
@@ -207,8 +211,17 @@ public class SpriteRenderer
             }
         }
 
-        // Store the processed crop for future reuse.
+        // If the cache is full, remove the oldest crop.
+        if (cachedImage.CropCache.Count >= MaximumCachedCropsPerImage)
+        {
+            CropCacheKey oldestKey = cachedImage.CropCacheOrder.Dequeue();
+
+            cachedImage.CropCache.Remove(oldestKey);
+        }
+
+        // Store the new crop.
         cachedImage.CropCache[key] = spritePixels;
+        cachedImage.CropCacheOrder.Enqueue(key);
 
         return spritePixels;
     }
