@@ -1,4 +1,7 @@
-﻿using System;
+﻿// TODO : The sprite cache currently grows as new crop combinations are encountered.
+// We'll eventually want a sensible memory limit so that long-running projects cannot accumulate an unlimited number of cached crops.
+
+using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
@@ -23,7 +26,17 @@ public class SpriteRenderer
         public required int Height { get; init; }
 
         public required byte[] Pixels { get; init; }
+
+        public Dictionary<CropCacheKey, byte[]> CropCache { get; } = new();
     }
+
+    private readonly record struct CropCacheKey(
+        int SourceX,
+        int SourceY,
+        int Width,
+        int Height,
+        byte AlphaThreshold
+    );
 
     /// <summary>
     /// Creates a bitmap for a sprite, applying its alpha threshold
@@ -80,48 +93,8 @@ public class SpriteRenderer
             );
         }
 
-        // Get the original image pixels, using the cache when possible.
-        byte[] sourcePixels = GetSourcePixels(asset);
-
-        int sourceStride = checked(asset.PixelWidth * 4);
-
-        // Create the cropped sprite pixel buffer.
-        int spriteStride = checked(sprite.Width * 4);
-        byte[] spritePixels = new byte[
-            checked(spriteStride * sprite.Height)
-        ];
-
-        for (int y = 0; y < sprite.Height; y++)
-        {
-            for (int x = 0; x < sprite.Width; x++)
-            {
-                int sourceIndex =
-                    (sprite.SourceY + y) * sourceStride +
-                    (sprite.SourceX + x) * 4;
-
-                int destinationIndex =
-                    y * spriteStride + x * 4;
-
-                // Copy the pixel's BGRA color.
-                spritePixels[destinationIndex] =
-                    sourcePixels[sourceIndex];
-
-                spritePixels[destinationIndex + 1] =
-                    sourcePixels[sourceIndex + 1];
-
-                spritePixels[destinationIndex + 2] =
-                    sourcePixels[sourceIndex + 2];
-
-                // Apply the alpha threshold.
-                byte originalAlpha =
-                    sourcePixels[sourceIndex + 3];
-
-                spritePixels[destinationIndex + 3] =
-                    originalAlpha == 0 || originalAlpha < sprite.AlphaThreshold
-                        ? (byte)0
-                        : (byte)255;
-            }
-        }
+        // Get the cropped sprite pixels, using the cache when possible.
+        byte[] spritePixels = GetCroppedPixels(asset, sprite);
 
         // Calculate the dimensions of the rotated sprite.
         int outputWidth = sprite.Rotation == 90 || sprite.Rotation == 270
@@ -165,6 +138,79 @@ public class SpriteRenderer
         }
 
         return result;
+    }
+
+    private byte[] GetCroppedPixels(
+    SpriteAsset asset,
+    SpriteData sprite)
+    {
+        // Ensure the original image is decoded and cached.
+        byte[] sourcePixels = GetSourcePixels(asset);
+
+        // Retrieve the cached image containing the crop cache.
+        CachedImage cachedImage = _imageCache[asset.Id];
+
+        // Describe this particular crop.
+        var key = new CropCacheKey(
+            sprite.SourceX,
+            sprite.SourceY,
+            sprite.Width,
+            sprite.Height,
+            sprite.AlphaThreshold
+        );
+
+        // Reuse the crop if it has already been processed.
+        if (cachedImage.CropCache.TryGetValue(
+            key,
+            out byte[]? cachedPixels))
+        {
+            return cachedPixels;
+        }
+
+        // The crop does not exist yet. Process it.
+        int sourceStride = checked(asset.PixelWidth * 4);
+        int spriteStride = checked(sprite.Width * 4);
+
+        byte[] spritePixels = new byte[
+            checked(spriteStride * sprite.Height)
+        ];
+
+        for (int y = 0; y < sprite.Height; y++)
+        {
+            for (int x = 0; x < sprite.Width; x++)
+            {
+                int sourceIndex =
+                    (sprite.SourceY + y) * sourceStride +
+                    (sprite.SourceX + x) * 4;
+
+                int destinationIndex =
+                    y * spriteStride + x * 4;
+
+                // Copy the pixel's BGRA color.
+                spritePixels[destinationIndex] =
+                    sourcePixels[sourceIndex];
+
+                spritePixels[destinationIndex + 1] =
+                    sourcePixels[sourceIndex + 1];
+
+                spritePixels[destinationIndex + 2] =
+                    sourcePixels[sourceIndex + 2];
+
+                // Apply the alpha threshold.
+                byte originalAlpha =
+                    sourcePixels[sourceIndex + 3];
+
+                spritePixels[destinationIndex + 3] =
+                    originalAlpha == 0 || originalAlpha < sprite.AlphaThreshold
+                        ? (byte)0
+                        : (byte)255;
+            }
+        }
+
+        // Store the processed crop for future reuse.
+        cachedImage.CropCache[key] = spritePixels;
+
+        return spritePixels;
     }
 
     private static byte[] RotatePixels(
