@@ -19,6 +19,9 @@ public class SpriteData : DrawCommand
     public int Width { get; set; }
     public int Height { get; set; }
 
+    // Clockwise rotation, in degrees (0, 90, 180 or 270).
+    public int Rotation { get; set; }
+
     // Alpha values below this threshold become transparent.
     public byte AlphaThreshold { get; set; } = 128;
 }
