@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Media.Imaging;
@@ -11,6 +12,19 @@ namespace RectangleVideoEditor.Rendering;
 
 public class SpriteRenderer
 {
+    private readonly Dictionary<Guid, CachedImage> _imageCache = new();
+
+    private sealed class CachedImage
+    {
+        public required byte[] PngData { get; init; }
+
+        public required int Width { get; init; }
+
+        public required int Height { get; init; }
+
+        public required byte[] Pixels { get; init; }
+    }
+
     /// <summary>
     /// Creates a bitmap for a sprite, applying its alpha threshold
     /// and extracting its selected source region.
@@ -53,51 +67,10 @@ public class SpriteRenderer
             );
         }
 
-        // Decode the original PNG.
-        using var stream = new MemoryStream(asset.PngData);
-        using var originalBitmap = new Bitmap(stream);
+        // Get the original image pixels, using the cache when possible.
+        byte[] sourcePixels = GetSourcePixels(asset);
 
-        // Make sure the decoded image matches the stored dimensions.
-        if (originalBitmap.PixelSize.Width != asset.PixelWidth ||
-            originalBitmap.PixelSize.Height != asset.PixelHeight)
-        {
-            throw new InvalidOperationException(
-                "Decoded image dimensions do not match the sprite asset."
-            );
-        }
-
-        // Create a normalized pixel buffer using BGRA format.
-        using var normalizedBitmap = new WriteableBitmap(
-            originalBitmap.PixelSize,
-            new Vector(96, 96),
-            PixelFormats.Bgra8888,
-            AlphaFormat.Unpremul
-        );
-
-        // Copy the original image into that buffer.
-        using (var framebuffer = normalizedBitmap.Lock())
-        {
-            originalBitmap.CopyPixels(framebuffer);
-        }
-
-        // Read the normalized image into a managed byte array.
         int sourceStride = checked(asset.PixelWidth * 4);
-        byte[] sourcePixels = new byte[
-            checked(sourceStride * asset.PixelHeight)
-        ];
-
-        using (var framebuffer = normalizedBitmap.Lock())
-        {
-            for (int y = 0; y < asset.PixelHeight; y++)
-            {
-                Marshal.Copy(
-                    IntPtr.Add(framebuffer.Address, y * framebuffer.RowBytes),
-                    sourcePixels,
-                    y * sourceStride,
-                    sourceStride
-                );
-            }
-        }
 
         // Create the cropped sprite pixel buffer.
         int spriteStride = checked(sprite.Width * 4);
@@ -160,5 +133,78 @@ public class SpriteRenderer
         }
 
         return result;
+    }
+
+    private byte[] GetSourcePixels(SpriteAsset asset)
+    {
+        // Check whether this asset is already cached.
+        if (_imageCache.TryGetValue(asset.Id, out CachedImage? cachedImage))
+        {
+            // Reuse the cached data if the asset has not changed.
+            if (ReferenceEquals(cachedImage.PngData, asset.PngData) &&
+                cachedImage.Width == asset.PixelWidth &&
+                cachedImage.Height == asset.PixelHeight)
+            {
+                return cachedImage.Pixels;
+            }
+        }
+
+        // Decode the original PNG.
+        using var stream = new MemoryStream(asset.PngData);
+        using var originalBitmap = new Bitmap(stream);
+
+        // Make sure the decoded image matches the stored dimensions.
+        if (originalBitmap.PixelSize.Width != asset.PixelWidth ||
+            originalBitmap.PixelSize.Height != asset.PixelHeight)
+        {
+            throw new InvalidOperationException(
+                "Decoded image dimensions do not match the sprite asset."
+            );
+        }
+
+        // Create a normalized pixel buffer using BGRA format.
+        using var normalizedBitmap = new WriteableBitmap(
+            originalBitmap.PixelSize,
+            new Vector(96, 96),
+            PixelFormats.Bgra8888,
+            AlphaFormat.Unpremul
+        );
+
+        // Copy the original image into that buffer.
+        using (var framebuffer = normalizedBitmap.Lock())
+        {
+            originalBitmap.CopyPixels(framebuffer);
+        }
+
+        // Read the normalized image into a managed byte array.
+        int sourceStride = checked(asset.PixelWidth * 4);
+
+        byte[] sourcePixels = new byte[
+            checked(sourceStride * asset.PixelHeight)
+        ];
+
+        using (var framebuffer = normalizedBitmap.Lock())
+        {
+            for (int y = 0; y < asset.PixelHeight; y++)
+            {
+                Marshal.Copy(
+                    IntPtr.Add(framebuffer.Address, y * framebuffer.RowBytes),
+                    sourcePixels,
+                    y * sourceStride,
+                    sourceStride
+                );
+            }
+        }
+
+        // Store the decoded pixels in the cache.
+        _imageCache[asset.Id] = new CachedImage
+        {
+            PngData = asset.PngData,
+            Width = asset.PixelWidth,
+            Height = asset.PixelHeight,
+            Pixels = sourcePixels
+        };
+
+        return sourcePixels;
     }
 }
