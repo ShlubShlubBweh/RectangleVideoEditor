@@ -22,6 +22,10 @@ public class SpriteData : DrawCommand
     // Clockwise rotation, in degrees (0, 90, 180 or 270).
     public int Rotation { get; set; }
 
+    // Rotation origin offset, relative to the unrotated sprite's top-left.
+    public double OriginX { get; set; }
+    public double OriginY { get; set; }
+
     // Alpha values below this threshold become transparent.
     public byte AlphaThreshold { get; set; } = 128;
 }
