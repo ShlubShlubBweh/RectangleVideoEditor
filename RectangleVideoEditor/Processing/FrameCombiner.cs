@@ -49,12 +49,20 @@ public class FrameCombiner
             SpriteData sprite => new SpriteData
             {
                 AssetId = sprite.AssetId,
+
                 X = sprite.X,
                 Y = sprite.Y,
+
                 SourceX = sprite.SourceX,
                 SourceY = sprite.SourceY,
+
                 Width = sprite.Width,
                 Height = sprite.Height,
+
+                Rotation = sprite.Rotation,
+                OriginX = sprite.OriginX,
+                OriginY = sprite.OriginY,
+
                 AlphaThreshold = sprite.AlphaThreshold
             },
 
