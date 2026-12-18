@@ -46,19 +46,11 @@ internal class FrameProcessor
                     break;
 
                 case SpriteData sprite:
-                    ValidateSprite(sprite, project);
+                    SpriteData? clippedSprite = ClipSprite(sprite, project);
 
-                    processedFrame.Commands.Add(new SpriteData
-                    {
-                        AssetId = sprite.AssetId,
-                        X = sprite.X,
-                        Y = sprite.Y,
-                        SourceX = sprite.SourceX,
-                        SourceY = sprite.SourceY,
-                        Width = sprite.Width,
-                        Height= sprite.Height,
-                        AlphaThreshold = sprite.AlphaThreshold
-                    });
+                    if (clippedSprite != null)
+                        processedFrame.Commands.Add(clippedSprite);
+
                     break;
 
                 default:
@@ -86,7 +78,8 @@ internal class FrameProcessor
         }
     }
 
-    private static void ValidateSprite(SpriteData sprite, Project project)
+    // Clips and validates a sprite
+    private static SpriteData? ClipSprite(SpriteData sprite, Project project)
     {
         if (sprite.Width < ProjectValidator.MinimumSpriteWidth ||
             sprite.Width > ProjectValidator.MaximumSpriteWidth ||
@@ -107,13 +100,42 @@ internal class FrameProcessor
             );
         }
 
-        if (sprite.SourceX < 0 || sprite.SourceY < 0 ||
-            sprite.SourceX + sprite.Width > asset.PixelWidth ||
-            sprite.SourceY + sprite.Height > asset.PixelHeight)
+        // Calculate the requested crop boundaries.
+        long left = Math.Max(0L, sprite.SourceX);
+        long top = Math.Max(0L, sprite.SourceY);
+
+        long right = Math.Min(
+            (long)sprite.SourceX + sprite.Width,
+            asset.PixelWidth
+        );
+
+        long bottom = Math.Min(
+            (long)sprite.SourceY + sprite.Height,
+            asset.PixelHeight
+        );
+
+        // The crop does not overlap the image.
+        if (right <= left || bottom <= top)
+            return null;
+
+        // Calculate how much was removed from the left and top.
+        int offsetX = (int)(left - sprite.SourceX);
+        int offsetY = (int)(top - sprite.SourceY);
+
+        return new SpriteData
         {
-            throw new InvalidOperationException(
-                "Sprite source region is outside the asset boundaries."
-            );
-        }
+            AssetId = sprite.AssetId,
+
+            X = checked(sprite.X + offsetX),
+            Y = checked(sprite.Y + offsetY),
+
+            SourceX = (int)left,
+            SourceY = (int)top,
+
+            Width = (int)(right - left),
+            Height = (int)(bottom - top),
+
+            AlphaThreshold = sprite.AlphaThreshold
+        };
     }
 }

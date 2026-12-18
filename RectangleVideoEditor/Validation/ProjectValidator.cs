@@ -482,14 +482,7 @@ internal class ProjectValidator
             return;
         }
 
-        if (sprite.SourceX < 0 ||
-            sprite.SourceY < 0 ||
-            sprite.SourceX + sprite.Width > asset.PixelWidth ||
-            sprite.SourceY + sprite.Height > asset.PixelHeight)
-        {
-            errors.Add(
-                $"Sprite command {commandIndex} in frame {frameIndex} has a source region outside its asset boundaries."
-            );
-        }
+        // No out-of-bounds crop check, since it's implemented
+        // in Processing/FrameProcessor's ClipSprite method.
     }
 }
