@@ -36,6 +36,19 @@ public class SpriteRenderer
         ArgumentNullException.ThrowIfNull(sprite);
         ArgumentNullException.ThrowIfNull(asset);
 
+        // Validate the rotation angle.
+        // Hardcoded looks aight here, feels less janky than
+        // centralizing "rotation1, rotation2, rotation3, rotation4".
+        if (sprite.Rotation != 0 &&
+            sprite.Rotation != 90 &&
+            sprite.Rotation != 180 &&
+            sprite.Rotation != 270)
+        {
+            throw new InvalidOperationException(
+                "Invalid sprite rotation angle."
+            );
+        }
+
         // Validate sprite dimensions.
         if (sprite.Width < ProjectValidator.MinimumSpriteWidth ||
             sprite.Width > ProjectValidator.MaximumSpriteWidth ||
@@ -110,29 +123,123 @@ public class SpriteRenderer
             }
         }
 
+        // Calculate the dimensions of the rotated sprite.
+        int outputWidth = sprite.Rotation == 90 || sprite.Rotation == 270
+            ? sprite.Height
+            : sprite.Width;
+
+        int outputHeight = sprite.Rotation == 90 || sprite.Rotation == 270
+            ? sprite.Width
+            : sprite.Height;
+
+        // Rotate the cropped pixel buffer.
+        byte[] outputPixels = RotatePixels(
+            spritePixels,
+            sprite.Width,
+            sprite.Height,
+            sprite.Rotation
+        );
+
         // Create the final sprite bitmap.
         var result = new WriteableBitmap(
-            new PixelSize(sprite.Width, sprite.Height),
+            new PixelSize(outputWidth, outputHeight),
             new Vector(96, 96),
             PixelFormats.Bgra8888,
             AlphaFormat.Unpremul
         );
 
         // Copy the processed pixels into the final bitmap.
+        int outputStride = checked(outputWidth * 4);
+
         using (var framebuffer = result.Lock())
         {
-            for (int y = 0; y < sprite.Height; y++)
+            for (int y = 0; y < outputHeight; y++)
             {
                 Marshal.Copy(
-                    spritePixels,
-                    y * spriteStride,
+                    outputPixels,
+                    y * outputStride,
                     IntPtr.Add(framebuffer.Address, y * framebuffer.RowBytes),
-                    spriteStride
+                    outputStride
                 );
             }
         }
 
         return result;
+    }
+
+    private static byte[] RotatePixels(
+    byte[] sourcePixels,
+    int width,
+    int height,
+    int rotation)
+    {
+        if (rotation == 0)
+            return sourcePixels;
+
+        int outputWidth = rotation == 90 || rotation == 270
+            ? height
+            : width;
+
+        int outputHeight = rotation == 90 || rotation == 270
+            ? width
+            : height;
+
+        int outputStride = checked(outputWidth * 4);
+
+        byte[] outputPixels = new byte[
+            checked(outputStride * outputHeight)
+        ];
+
+        for (int y = 0; y < outputHeight; y++)
+        {
+            for (int x = 0; x < outputWidth; x++)
+            {
+                int sourceX;
+                int sourceY;
+
+                switch (rotation)
+                {
+                    case 90:
+                        // 90 degrees clockwise.
+                        sourceX = y;
+                        sourceY = height - 1 - x;
+                        break;
+
+                    case 180:
+                        sourceX = width - 1 - x;
+                        sourceY = height - 1 - y;
+                        break;
+
+                    case 270:
+                        // 270 degrees clockwise.
+                        sourceX = width - 1 - y;
+                        sourceY = x;
+                        break;
+
+                    default:
+                        throw new InvalidOperationException(
+                            "Unsupported sprite rotation angle."
+                        );
+                }
+
+                int sourceIndex =
+                    (sourceY * width + sourceX) * 4;
+
+                int destinationIndex =
+                    y * outputStride + x * 4;
+
+                // Copy all four BGRA channels.
+                Array.Copy(
+                    sourcePixels,
+                    sourceIndex,
+                    outputPixels,
+                    destinationIndex,
+                    4
+                );
+            }
+        }
+
+        return outputPixels;
     }
 
     private byte[] GetSourcePixels(SpriteAsset asset)
