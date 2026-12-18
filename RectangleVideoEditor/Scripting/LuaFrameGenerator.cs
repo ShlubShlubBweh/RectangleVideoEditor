@@ -237,7 +237,10 @@ public class LuaFrameGenerator
                     Width = ReadPositiveInteger(instruction, "width", i),
                     Height = ReadPositiveInteger(instruction, "height", i),
 
-                    Rotation = ReadRotation(instruction, i)
+                    Rotation = ReadRotation(instruction, i),
+
+                    OriginX = ReadOptionalNumber(instruction, "originX", i),
+                    OriginY = ReadOptionalNumber(instruction, "originY", i)
                 });
             }
             else
@@ -332,13 +335,25 @@ public class LuaFrameGenerator
         return assetId;
     }
 
+    private static double ReadOptionalNumber(
+    LuaTable table,
+    string field,
+    int instructionIndex)
+    {
+        // An omitted origin offset defaults to zero.
+        if (table[field] == null)
+            return 0;
+
+        return ReadNumber(table, field, instructionIndex);
+    }
+
     // Read the Rotation argument for drawing sprites in Lua scripts.
     // Lua can use any numeric and finite number.
     // The determined value is then converted in degrees like so :
     // degrees = ((Math.Floor(number) % 4) + 4) % 4
     private static int ReadRotation(
-    LuaTable table,
-    int instructionIndex)
+        LuaTable table,
+        int instructionIndex)
     {
         // Rotation is optional. If omitted, use 0 degrees.
         if (table["rotation"] == null)

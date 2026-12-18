@@ -160,17 +160,57 @@ public class FrameRenderer
         // Keep track of the bitmap for later disposal.
         _spriteBitmaps.Add(bitmap);
 
-        // Create an image control to display the bitmap.
+        // Calculate the rotation origin's position after rotation.
+        double rotatedOriginX;
+        double rotatedOriginY;
+
+        switch (sprite.Rotation)
+        {
+            case 0:
+                rotatedOriginX = sprite.OriginX;
+                rotatedOriginY = sprite.OriginY;
+                break;
+
+            case 90:
+                rotatedOriginX = sprite.Height - sprite.OriginY;
+                rotatedOriginY = sprite.OriginX;
+                break;
+
+            case 180:
+                rotatedOriginX = sprite.Width - sprite.OriginX;
+                rotatedOriginY = sprite.Height - sprite.OriginY;
+                break;
+
+            case 270:
+                rotatedOriginX = sprite.OriginY;
+                rotatedOriginY = sprite.Width - sprite.OriginX;
+                break;
+
+            default:
+                throw new InvalidOperationException(
+                    "Invalid sprite rotation angle."
+                );
+        }
+
+        // Calculate the bitmap's top-left position so that
+        // the rotation origin remains at the same canvas position.
+        double imageX =
+            sprite.X + sprite.OriginX - rotatedOriginX;
+
+        double imageY =
+            sprite.Y + sprite.OriginY - rotatedOriginY;
+
+        // Create an image control using the rotated bitmap dimensions.
         var image = new Image
         {
             Source = bitmap,
-            Width = sprite.Width,
-            Height = sprite.Height,
+            Width = bitmap.PixelSize.Width,
+            Height = bitmap.PixelSize.Height,
             Stretch = Stretch.None
         };
 
-        Canvas.SetLeft(image, sprite.X);
-        Canvas.SetTop(image, sprite.Y);
+        Canvas.SetLeft(image, imageX);
+        Canvas.SetTop(image, imageY);
 
         canvas.Children.Add(image);
     }
