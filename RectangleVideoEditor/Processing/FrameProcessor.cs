@@ -135,6 +135,7 @@ internal class FrameProcessor
             Width = (int)(right - left),
             Height = (int)(bottom - top),
 
+            Rotation = sprite.Rotation,
             AlphaThreshold = sprite.AlphaThreshold
         };
     }

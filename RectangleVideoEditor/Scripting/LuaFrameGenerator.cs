@@ -235,7 +235,9 @@ public class LuaFrameGenerator
                     SourceY = ReadRoundedInteger(instruction, "sourceY", i),
 
                     Width = ReadPositiveInteger(instruction, "width", i),
-                    Height = ReadPositiveInteger(instruction, "height", i)
+                    Height = ReadPositiveInteger(instruction, "height", i),
+
+                    Rotation = ReadRotation(instruction, i)
                 });
             }
             else
@@ -328,6 +330,34 @@ public class LuaFrameGenerator
         }
 
         return assetId;
+    }
+
+    // Read the Rotation argument for drawing sprites in Lua scripts.
+    // Lua can use any numeric and finite number.
+    // The determined value is then converted in degrees like so :
+    // degrees = ((Math.Floor(number) % 4) + 4) % 4
+    private static int ReadRotation(
+    LuaTable table,
+    int instructionIndex)
+    {
+        // Rotation is optional. If omitted, use 0 degrees.
+        if (table["rotation"] == null)
+            return 0;
+
+        double number = ReadNumber(
+            table,
+            "rotation",
+            instructionIndex
+        );
+
+        // Round down, then wrap around to the range 0–3.
+        // Done this way to handle negatives
+        int quarterTurns = (int)(
+            ((Math.Floor(number) % 4) + 4) % 4
+        );
+
+        // Convert quarter-turns into degrees.
+        return quarterTurns * 90;
     }
 
     private static double ReadNumber(
