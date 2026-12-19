@@ -1,6 +1,6 @@
 # TODO
 
-`Rendering/RectangleRenderer` does both rectangle and sprite operations. Might wanna rename the file or split the operations.
+`Pass project dimensions to Lua effects`
 
 # Remarks
 
