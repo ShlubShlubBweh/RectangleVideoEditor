@@ -18,9 +18,49 @@ public class TimelineEffectViewModel : INotifyPropertyChanged
 
     public string DisplayText => DisplayName;
 
-    public double Left { get; }
+    public string PackVersion => Effect.PackVersion;
 
-    public double Width { get; }
+    public string EffectScriptPath => Effect.EffectScriptPath;
+
+    public double Left =>
+        Effect.StartFrame / (double)_framesPerSecond * 100.0;
+
+    public double Width =>
+        Effect.DurationFrames / (double)_framesPerSecond * 100.0;
+
+    private readonly int _framesPerSecond;
+
+    public int DurationFrames
+    {
+        get => Effect.DurationFrames;
+
+        set
+        {
+            if (value < 1 || Effect.DurationFrames == value)
+                return;
+
+            Effect.DurationFrames = value;
+
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(Width));
+        }
+    }
+
+    public int StartFrame
+    {
+        get => Effect.StartFrame;
+
+        set
+        {
+            if (value < 0 || Effect.StartFrame == value)
+                return;
+
+            Effect.StartFrame = value;
+
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(Left));
+        }
+    }
 
     private bool _isSelected;
 
@@ -44,15 +84,7 @@ public class TimelineEffectViewModel : INotifyPropertyChanged
     {
         Effect = effect;
         DisplayName = displayName;
-
-        double startTime =
-            effect.StartFrame / (double)framesPerSecond;
-
-        double duration =
-            effect.DurationFrames / (double)framesPerSecond;
-
-        Left = startTime * 100.0;
-        Width = duration * 100.0;
+        _framesPerSecond = framesPerSecond;
     }
 
     private void OnPropertyChanged(
