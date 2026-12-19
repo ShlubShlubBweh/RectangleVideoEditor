@@ -21,7 +21,8 @@ public sealed class PreviewTestRunner
     private readonly SpriteAssetImporter _spriteAssetImporter = new();
     private readonly AnimationAssetImporter _animationAssetImporter = new();
 
-    public (Project Project, ProcessedFrame Frame) CreateTestFrame()
+    public (Project Project, ProcessedFrame Frame) CreateTestFrame(
+        int testFrameNumber = 13)
     {
 
         // Initialize the temporary project.
@@ -92,8 +93,6 @@ public sealed class PreviewTestRunner
                 "The test project contains validation errors."
             );
         }
-
-        const int testFrameNumber = 15;
 
         // Generate a frame using the timeline.
         FrameData sourceFrame = timelineFrameGenerator.GenerateFrame(
