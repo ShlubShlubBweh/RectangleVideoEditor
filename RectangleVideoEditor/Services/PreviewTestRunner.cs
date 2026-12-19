@@ -22,7 +22,7 @@ public sealed class PreviewTestRunner
     private readonly AnimationAssetImporter _animationAssetImporter = new();
 
     public (Project Project, ProcessedFrame Frame) CreateTestFrame(
-        int testFrameNumber = 3)
+        int testFrameNumber = 6)
     {
 
         // Initialize the temporary project.
