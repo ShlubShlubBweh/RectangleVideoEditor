@@ -1,7 +1,4 @@
-﻿// TODO : The sprite cache currently grows as new crop combinations are encountered.
-// We'll eventually want a sensible memory limit so that long-running projects cannot accumulate an unlimited number of cached crops.
-
-using System;
+﻿using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
