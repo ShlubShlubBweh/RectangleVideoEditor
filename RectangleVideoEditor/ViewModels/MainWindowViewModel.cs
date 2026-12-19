@@ -1,4 +1,5 @@
 ﻿
+using System;
 using System.Collections.ObjectModel;
 using Avalonia.Remote.Protocol.Designer;
 using RectangleVideoEditor.Models;
@@ -28,6 +29,11 @@ public class MainWindowViewModel
 
     // All currently selected tracks.
     public ObservableCollection<TimelineTrackViewModel> SelectedTracks { get; } = new();
+
+    // All effect scripts available from loaded ScriptPacks.
+    public ObservableCollection<LoadedEffectScript> AvailableEffects { get; } = new();
+
+    public TimelineEffectViewModel? SelectedEffect { get; private set; }
 
     // The primary selected track.
     public TimelineTrackViewModel? PrimarySelectedTrack { get; set; }
@@ -163,6 +169,55 @@ public class MainWindowViewModel
         return asset;
     }
 
+    private void LoadAvailableEffects()
+    {
+        if (Project.Paths == null)
+            return;
+
+        // Discover installed ScriptPacks.
+        var discoveryService = new ScriptPackDiscoveryService();
+
+        ScriptPackDiscoveryResult discoveryResult =
+            discoveryService.Discover(Project.Paths);
+
+        // Resolve ScriptPack dependencies.
+        var dependencyResolver = new ScriptPackDependencyResolver();
+
+        ScriptPackResolutionResult resolution =
+            dependencyResolver.Resolve(discoveryResult);
+
+        // Load the ScriptPacks that are usable at runtime.
+        var runtimeLoader = new ScriptPackRuntimeLoader();
+
+        ScriptPackRuntimeLoadResult runtimeResult =
+            runtimeLoader.Load(resolution);
+
+        // Collect the effects from successfully loaded ScriptPacks.
+        foreach (ResolvedScriptPack resolvedPack in resolution.Packs)
+        {
+            ScriptPackMetadata? metadata = resolvedPack.Metadata;
+
+            if (metadata == null)
+                continue;
+
+            if (!runtimeResult.Catalog.TryGetPack(
+                metadata.Id,
+                metadata.Version,
+                out LoadedScriptPackRuntime? runtime))
+            {
+                continue;
+            }
+
+            if (runtime == null)
+                continue;
+
+            foreach (LoadedEffectScript effect in runtime.Effects.Effects)
+            {
+                AvailableEffects.Add(effect);
+            }
+        }
+    }
+
     public TimelineAudioClip AddAudioClip(
         AudioAsset audioAsset,
         TimelineTrack audioTrack,
@@ -231,6 +286,88 @@ public class MainWindowViewModel
         );
     }
 
+
+    public TimelineEffect AddEffectToTimeline(
+        LoadedEffectScript effect)
+    {
+        // Find a suitable video track.
+        TimelineTrackViewModel? videoTrackViewModel = null;
+
+        // Prefer the primary selected track if it is a video track.
+        if (PrimarySelectedTrack?.Track.Type == TimelineTrackType.Video)
+        {
+            videoTrackViewModel = PrimarySelectedTrack;
+        }
+        else
+        {
+            // Otherwise, find the first available video track.
+            foreach (var trackViewModel in TimelineTracks)
+            {
+                if (trackViewModel.Track.Type == TimelineTrackType.Video)
+                {
+                    videoTrackViewModel = trackViewModel;
+                    break;
+                }
+            }
+        }
+
+        // Create a video track if none exists.
+        if (videoTrackViewModel == null)
+        {
+            AddVideoTrack();
+
+            videoTrackViewModel = TimelineTracks[TimelineTracks.Count - 1];
+        }
+
+        // Get the ScriptPack metadata.
+        ScriptPackMetadata packMetadata = effect.Pack.Metadata
+            ?? throw new InvalidOperationException(
+                "The effect's ScriptPack has no metadata."
+            );
+
+        // Create the timeline effect.
+        var timelineEffect = new TimelineEffect
+        {
+            PackId = packMetadata.Id,
+            PackVersion = packMetadata.Version,
+            EffectScriptPath = effect.RelativePath,
+
+            TrackId = videoTrackViewModel.Track.Id,
+
+            StartFrame = 0,
+            DurationFrames = 60
+        };
+
+
+        Project.TimelineEffects.Add(timelineEffect);
+
+        // Create the view model used to display this effect.
+        var effectViewModel = new TimelineEffectViewModel(
+            timelineEffect,
+            effect.RelativePath,
+            Project.FramesPerSecond
+        );
+
+        // Add it to the corresponding track.
+        videoTrackViewModel.Effects.Add(effectViewModel);
+
+        return timelineEffect;
+
+    }
+
+    public void SelectEffect(TimelineEffectViewModel effect)
+    {
+        // Deselect the previously selected effect.
+        if (SelectedEffect != null)
+        {
+            SelectedEffect.IsSelected = false;
+        }
+
+        // Select the new effect.
+        SelectedEffect = effect;
+        SelectedEffect.IsSelected = true;
+    }
+
     public MainWindowViewModel()
     {
         // Temporarily generate the test frame.
@@ -238,6 +375,7 @@ public class MainWindowViewModel
         var result = previewTestRunner.CreateTestFrame();
 
         Project = result.Project;
+        LoadAvailableEffects();
 
         // Create a ViewModel for each track already in the project.
         // Create a ViewModel for each track already in the project.

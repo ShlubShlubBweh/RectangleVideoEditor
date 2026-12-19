@@ -170,6 +170,38 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
+                    <Separator />
+
+                    <!-- Available effects list -->
+                    <TextBlock
+                        Text="Available effects"
+                        FontWeight="Bold"
+                        Margin="0,12,0,4" />
+
+                    <ItemsControl ItemsSource="{Binding AvailableEffects}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:LoadedEffectScript">
+                                <StackPanel Margin="0,2" Spacing="2">
+
+                                    <TextBlock
+                                        Text="{Binding Pack.Metadata.Name}"
+                                        FontWeight="Bold" />
+
+                                    <TextBlock
+                                        Text="{Binding RelativePath}"
+                                        FontSize="11" />
+
+                                    <Button
+                                        Content="Add"
+                                        HorizontalAlignment="Left"
+                                        Padding="8,2"
+                                        Click="AddEffectToTimeline_Click" />
+
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
                 </StackPanel>
 
             </Border>
@@ -361,42 +393,89 @@
                                                 BorderBrush="{StaticResource DividerBrush}"
                                                 BorderThickness="0,0,0,1">
 
-                                            <ItemsControl ItemsSource="{Binding AudioClips}">
+                                            
+                                            <Grid>
 
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <Canvas ClipToBounds="True"/>
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
+                                                <!-- Audio clips -->
+                                                <ItemsControl ItemsSource="{Binding AudioClips}">
 
-                                                <ItemsControl.Styles>
-                                                    <Style Selector="ContentPresenter"
-                                                           x:DataType="viewModels:TimelineAudioClipViewModel">
-                                                        <Setter Property="Canvas.Left"
-                                                                Value="{Binding Left}"/>
-                                                    </Style>
-                                                </ItemsControl.Styles>
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <Canvas ClipToBounds="True"/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
 
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="viewModels:TimelineAudioClipViewModel">
+                                                    <ItemsControl.Styles>
+                                                        <Style Selector="ContentPresenter"
+                                                               x:DataType="viewModels:TimelineAudioClipViewModel">
+                                                            <Setter Property="Canvas.Left"
+                                                                    Value="{Binding Left}"/>
+                                                        </Style>
+                                                    </ItemsControl.Styles>
 
-                                                        <Border Width="{Binding Width}"
-                                                                Height="22"
-                                                                Margin="0,3"
-                                                                CornerRadius="3"
-                                                                Background="{StaticResource AudioClipBackgroundBrush}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="viewModels:TimelineAudioClipViewModel">
 
-                                                            <TextBlock Text="{Binding DisplayText}"
-                                                                       Foreground="White"
-                                                                       VerticalAlignment="Center"
-                                                                       HorizontalAlignment="Center"/>
+                                                            <Border Width="{Binding Width}"
+                                                                    Height="22"
+                                                                    Margin="0,3"
+                                                                    CornerRadius="3"
+                                                                    Background="{StaticResource AudioClipBackgroundBrush}">
 
-                                                        </Border>
+                                                                <TextBlock Text="{Binding DisplayText}"
+                                                                           Foreground="White"
+                                                                           VerticalAlignment="Center"
+                                                                           HorizontalAlignment="Center"/>
 
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
+                                                            </Border>
 
-                                            </ItemsControl>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+
+                                                </ItemsControl>
+
+                                                <!-- Timeline effects -->
+                                                <ItemsControl ItemsSource="{Binding Effects}">
+
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <Canvas ClipToBounds="True"/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+
+                                                    <ItemsControl.Styles>
+                                                        <Style Selector="ContentPresenter"
+                                                               x:DataType="viewModels:TimelineEffectViewModel">
+                                                            <Setter Property="Canvas.Left"
+                                                                    Value="{Binding Left}"/>
+                                                        </Style>
+                                                    </ItemsControl.Styles>
+
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="viewModels:TimelineEffectViewModel">
+
+                                                            <Border Width="{Binding Width}"
+                                                                    Height="22"
+                                                                    Margin="0,3"
+                                                                    CornerRadius="3"
+                                                                    Background="{StaticResource EffectClipBackgroundBrush}"
+                                                                    PointerPressed="EffectClip_PointerPressed"
+                                                                    Classes.effect-clip="True"
+                                                                    Classes.selected="{Binding IsSelected}">
+
+                                                                <TextBlock Text="{Binding DisplayText}"
+                                                                           Foreground="White"
+                                                                           VerticalAlignment="Center"
+                                                                           HorizontalAlignment="Center"/>
+
+                                                            </Border>
+
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+
+                                                </ItemsControl>
+
+                                            </Grid>
 
                                         </Border>
 
