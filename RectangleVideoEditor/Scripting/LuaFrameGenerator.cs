@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Collections.Generic;
 using NLua;
 using RectangleVideoEditor.Models;
+using System.Text.Json;
 
 namespace RectangleVideoEditor.Scripting;
 
@@ -49,6 +50,23 @@ public class LuaFrameGenerator
             ?? throw new InvalidOperationException(
                 "Could not initialize the Skare namespace."
             );
+
+        // Create a unique value representing JSON null.
+        lua.NewTable("__skareJsonNull");
+
+        LuaTable luaJsonNull = lua.GetTable("__skareJsonNull");
+
+        luaSkare["jsonNull"] = luaJsonNull;
+
+        // Create the metatable used to identify JSON arrays.
+        lua.NewTable("__skareJsonArrayMetatable");
+
+        LuaTable luaJsonArrayMetatable =
+            lua.GetTable("__skareJsonArrayMetatable");
+
+        luaJsonArrayMetatable["__jsonArray"] = true;
+
+        luaSkare["__jsonArrayMetatable"] = luaJsonArrayMetatable;
 
         // Register the lazy-loading library system.
         var libraryRegistrar = new LuaLibraryRegistrar(
@@ -94,6 +112,20 @@ public class LuaFrameGenerator
                 luaAsset["height"] = asset.Value.PixelHeight;
 
                 luaAssets[asset.Key] = luaAsset;
+
+                // Animation assets also expose their complete JSON metadata.
+                if (asset.Value is AnimationAsset animationAsset)
+                {
+                    using JsonDocument document =
+                        JsonDocument.Parse(animationAsset.MetadataJson);
+
+                    luaAsset["metadata"] = ConvertJsonToLua(
+                        lua,
+                        document.RootElement,
+                        luaJsonNull,
+                        luaJsonArrayMetatable
+                    );
+                }
 
                 assetIndex++;
             }
@@ -252,6 +284,86 @@ public class LuaFrameGenerator
         }
 
         return frame;
+    }
+
+    /// <summary>
+    /// Converts a JSON value into its equivalent Lua representation.
+    /// </summary>
+    private static object ConvertJsonToLua(
+        Lua lua,
+        JsonElement json,
+        LuaTable jsonNull,
+        LuaTable jsonArrayMetatable)
+    {
+        switch (json.ValueKind)
+        {
+            case JsonValueKind.Object:
+                {
+                    LuaTable luaObject = (LuaTable)lua.DoString("return {}")[0];
+
+                    foreach (JsonProperty property in json.EnumerateObject())
+                    {
+                        luaObject[property.Name] = ConvertJsonToLua(
+                            lua,
+                            property.Value,
+                            jsonNull,
+                            jsonArrayMetatable
+                        );
+                    }
+
+                    return luaObject;
+                }
+
+            case JsonValueKind.Array:
+                {
+                    LuaTable luaArray = (LuaTable)lua.DoString("return {}")[0];
+
+                    int index = 1;
+
+                    foreach (JsonElement element in json.EnumerateArray())
+                    {
+                        luaArray[index] = ConvertJsonToLua(
+                            lua,
+                            element,
+                            jsonNull,
+                            jsonArrayMetatable
+                        );
+
+                        index++;
+                    }
+
+                    // Mark this table as an array.
+                    LuaFunction setMetatable = lua.GetFunction("setmetatable")
+                        ?? throw new InvalidOperationException(
+                            "Could not access Lua's setmetatable function."
+                        );
+
+                    setMetatable.Call(luaArray, jsonArrayMetatable);
+
+                    return luaArray;
+                }
+
+            case JsonValueKind.String:
+                return json.GetString()!;
+
+            case JsonValueKind.Number:
+                return json.GetDouble();
+
+            case JsonValueKind.True:
+                return true;
+
+            case JsonValueKind.False:
+                return false;
+
+            case JsonValueKind.Null:
+            case JsonValueKind.Undefined:
+                return jsonNull;
+
+            default:
+                throw new InvalidOperationException(
+                    $"Unsupported JSON value kind: {json.ValueKind}."
+                );
+        }
     }
 
     private static int ReadRoundedInteger(

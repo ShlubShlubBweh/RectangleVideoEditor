@@ -11,8 +11,11 @@ public class ProjectPaths
     public string AssetsDirectory =>
         Path.Combine(ProjectDirectory, "Assets");
 
-    public string SpritesDirectory =>
-        Path.Combine(AssetsDirectory, "Sprites");
+    public string ImagesDirectory =>
+        Path.Combine(AssetsDirectory, "Images");
+
+    public string AnimationsDirectory =>
+        Path.Combine(AssetsDirectory, "Animations");
 
     public string AudioDirectory =>
         Path.Combine(AssetsDirectory, "Audio");
@@ -35,7 +38,8 @@ public class ProjectPaths
 
     public void CreateDirectories()
     {
-        Directory.CreateDirectory(SpritesDirectory);
+        Directory.CreateDirectory(ImagesDirectory);
+        Directory.CreateDirectory(AnimationsDirectory);
         Directory.CreateDirectory(AudioDirectory);
         Directory.CreateDirectory(ScriptpacksDirectory);
         Directory.CreateDirectory(ExportsDirectory);

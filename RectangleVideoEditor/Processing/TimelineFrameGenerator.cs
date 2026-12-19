@@ -121,16 +121,37 @@ public class TimelineFrameGenerator
                     string slotName = slot.Key;
                     EffectAssetSlotMetadata slotMetadata = slot.Value;
 
-                    // Animation assets will be implemented in a later step.
+                    // Resolve animation asset slots.
                     if (slotMetadata.AssetType == "animation")
                     {
-                        if (slotMetadata.Required ||
-                            timelineEffect.AssetAssignments.ContainsKey(slotName))
+                        // Check whether an animation has been assigned.
+                        if (!timelineEffect.AssetAssignments.TryGetValue(
+                            slotName,
+                            out Guid animationAssetId))
                         {
-                            throw new NotSupportedException(
-                                $"Animation asset slot '{slotName}' is not supported yet."
+                            if (slotMetadata.Required)
+                            {
+                                throw new InvalidOperationException(
+                                    $"Required animation asset slot '{slotName}' has no assigned asset."
+                                );
+                            }
+
+                            continue;
+                        }
+
+                        // Find the assigned animation in the project.
+                        AnimationAsset? animationAsset = project.AnimationAssets.Find(asset =>
+                            asset.Id == animationAssetId
+                        );
+
+                        if (animationAsset == null)
+                        {
+                            throw new InvalidOperationException(
+                                $"Could not find animation asset {animationAssetId} assigned to slot '{slotName}'."
                             );
                         }
+
+                        assignedAssets.Add(slotName, animationAsset);
 
                         continue;
                     }
