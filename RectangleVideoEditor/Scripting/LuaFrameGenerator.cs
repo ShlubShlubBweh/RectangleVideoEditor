@@ -123,7 +123,8 @@ public class LuaFrameGenerator
                         lua,
                         document.RootElement,
                         luaJsonNull,
-                        luaJsonArrayMetatable
+                        luaJsonArrayMetatable,
+                        isMetadataRoot: true
                     );
                 }
 
@@ -293,7 +294,9 @@ public class LuaFrameGenerator
         Lua lua,
         JsonElement json,
         LuaTable jsonNull,
-        LuaTable jsonArrayMetatable)
+        LuaTable jsonArrayMetatable,
+        bool isMetadataRoot = false,
+        bool zeroBasedArray = false)
     {
         switch (json.ValueKind)
         {
@@ -307,7 +310,9 @@ public class LuaFrameGenerator
                             lua,
                             property.Value,
                             jsonNull,
-                            jsonArrayMetatable
+                            jsonArrayMetatable,
+                            zeroBasedArray:
+                                isMetadataRoot && property.Name == "frames"
                         );
                     }
 
@@ -318,7 +323,7 @@ public class LuaFrameGenerator
                 {
                     LuaTable luaArray = (LuaTable)lua.DoString("return {}")[0];
 
-                    int index = 1;
+                    int index = zeroBasedArray ? 0 : 1;
 
                     foreach (JsonElement element in json.EnumerateArray())
                     {

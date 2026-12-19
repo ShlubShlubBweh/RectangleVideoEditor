@@ -179,6 +179,15 @@ To draw a sprite through a Lua effect, in the returned table of `skare.draw`, ad
 ]]
 ```
 
+---
+
+From "projet C# (44)"
+
+Because the whole Aseprite metadata is written for that its frame array starts from `0`, I chose to make the Lua table of frames also starts from `0` (instead of the conventional `1` for Lua arrays).
+This goes against Lua array convention, and isn't directly compatible with `ipairs` and `#`, but I think it's less of a drawback than to have to  `+ 1` everything when referring to the aseprite metadata to seek the right frame.
+
+ChatGPT suggested that only the aseprite `.frames` array should be zero-based, and that other arrays should still be one-based. It suggested to explicitate this gimmick in the documentation.
+
 # Feelings
 
 - (2026.12.12) I don't think rewriting ChatGPT code by hand is that useful, since it doesn't seem to help much at improving my ability to generate code myself.
