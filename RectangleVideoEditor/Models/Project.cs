@@ -35,6 +35,9 @@ public class Project
     // All images available to the project (yet to be turned into sprites).
     public List<SpriteAsset> SpriteAssets { get; set; } = new();
 
+    // All animation assets available to the project.
+    public List<AnimationAsset> AnimationAssets { get; set; } = new();
+
     // All audio files available to the project.
     public ObservableCollection<AudioAsset> AudioAssets { get; set; } = new();
 }
