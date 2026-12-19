@@ -140,6 +140,23 @@ public class MainWindowViewModel
         );
     }
 
+    public AnimationAsset ImportAnimation(
+        string imageFilePath,
+        string metadataFilePath)
+    {
+        var importer = new AnimationAssetImporter();
+
+        AnimationAsset asset = importer.Import(
+            imageFilePath,
+            metadataFilePath,
+            Project
+        );
+
+        Project.AnimationAssets.Add(asset);
+
+        return asset;
+    }
+
     public TimelineAudioClip AddAudioClip(
         AudioAsset audioAsset,
         TimelineTrack audioTrack,
