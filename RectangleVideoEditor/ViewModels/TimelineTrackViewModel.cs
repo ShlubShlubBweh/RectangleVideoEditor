@@ -18,6 +18,9 @@ public class TimelineTrackViewModel : INotifyPropertyChanged
     public ObservableCollection<TimelineAudioClipViewModel> AudioClips { get; }
         = new();
 
+    public ObservableCollection<TimelineEffectViewModel> Effects { get; }
+        = new();
+
     private bool _isSelected;
 
     /// <summary>

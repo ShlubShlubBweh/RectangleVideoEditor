@@ -255,6 +255,39 @@ public partial class MainWindow : Window
         viewModel.ImportAnimation(imageFilePath, metadataFilePath);
     }
 
+    // Called when clicking Add beside an available effect.
+    private void AddEffectToTimeline_Click(
+        object? sender,
+        RoutedEventArgs e)
+    {
+        if (sender is not Button button)
+            return;
+
+        if (button.DataContext is not Models.LoadedEffectScript effect)
+            return;
+
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        viewModel.AddEffectToTimeline(effect);
+    }
+
+    private void EffectClip_PointerPressed(
+    object? sender,
+    PointerPressedEventArgs e)
+    {
+        if (sender is not Border border)
+            return;
+
+        if (border.DataContext is not TimelineEffectViewModel effect)
+            return;
+
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        viewModel.SelectEffect(effect);
+    }
+
     public MainWindow()
     {
         InitializeComponent();
