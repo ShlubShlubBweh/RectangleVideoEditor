@@ -30,7 +30,10 @@ public class FrameRenderer
         ArgumentNullException.ThrowIfNull(project);
 
         // Remove cached images that no longer belong to this project.
-        _spriteRenderer.RetainAssets(project.SpriteAssets);
+        var allSpriteAssets = new List<SpriteAsset>(project.SpriteAssets);
+            allSpriteAssets.AddRange(project.AnimationAssets);
+
+            _spriteRenderer.RetainAssets(allSpriteAssets);
 
         // Remove previous visual elements.
         canvas.Children.Clear();
@@ -146,9 +149,9 @@ public class FrameRenderer
         Project project)
     {
         // Find the source asset.
-        SpriteAsset? asset = project.SpriteAssets.Find(
-            candidate => candidate.Id == sprite.AssetId
-        );
+        SpriteAsset? asset =
+            project.SpriteAssets.Find(candidate => candidate.Id == sprite.AssetId)
+            ?? project.AnimationAssets.Find(candidate => candidate.Id == sprite.AssetId);
 
         if (asset == null)
         {

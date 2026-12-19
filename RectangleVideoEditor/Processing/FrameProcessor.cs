@@ -89,9 +89,9 @@ internal class FrameProcessor
             throw new InvalidOperationException("Invalid sprite dimensions.");
         }
 
-        SpriteAsset? asset = project.SpriteAssets.Find(
-            candidate => candidate.Id == sprite.AssetId
-        );
+        SpriteAsset? asset =
+            project.SpriteAssets.Find(candidate => candidate.Id == sprite.AssetId)
+            ?? project.AnimationAssets.Find(candidate => candidate.Id == sprite.AssetId);
 
         if (asset == null)
         {
