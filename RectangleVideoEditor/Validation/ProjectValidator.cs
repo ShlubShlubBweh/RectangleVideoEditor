@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Linq;
+using System.Text.Json;
 using System.Collections.Generic;
 using RectangleVideoEditor.Models;
 using RectangleVideoEditor.Services.Audio;
@@ -342,6 +343,115 @@ internal class ProjectValidator
                     {
                         errors.Add(
                             $"Audio asset {assetIndex} references a path already used by another audio asset."
+                        );
+                    }
+                }
+            }
+        }
+
+
+        // Validate animation assets.
+        if (project.AnimationAssets == null)
+        {
+            errors.Add("Project animation assets cannot be null.");
+        }
+        else
+        {
+            var animationAssetIds = new HashSet<Guid>();
+
+            for (int assetIndex = 0;
+                 assetIndex < project.AnimationAssets.Count;
+                 assetIndex++)
+            {
+                var asset = project.AnimationAssets[assetIndex];
+
+                if (asset == null)
+                {
+                    errors.Add($"Animation asset {assetIndex} is null.");
+                    continue;
+                }
+
+                if (asset.Id == Guid.Empty)
+                {
+                    errors.Add(
+                        $"Animation asset {assetIndex} has an empty ID."
+                    );
+                }
+
+                if (!animationAssetIds.Add(asset.Id))
+                {
+                    errors.Add(
+                        $"Animation asset {assetIndex} has a duplicate ID."
+                    );
+                }
+
+                if (project.SpriteAssets != null &&
+                    project.SpriteAssets.Any(sprite =>
+                        sprite != null && sprite.Id == asset.Id))
+                {
+                    errors.Add(
+                        $"Animation asset {assetIndex} has an ID already used by a sprite asset."
+                    );
+                }
+
+                if (string.IsNullOrWhiteSpace(asset.Name))
+                {
+                    errors.Add(
+                        $"Animation asset {assetIndex} has an empty name."
+                    );
+                }
+
+                if (asset.PixelWidth < 1 || asset.PixelHeight < 1)
+                {
+                    errors.Add(
+                        $"Animation asset {assetIndex} has invalid image dimensions."
+                    );
+                }
+
+                if (asset.PngData == null || asset.PngData.Length == 0)
+                {
+                    errors.Add(
+                        $"Animation asset {assetIndex} has no image data."
+                    );
+                }
+
+                if (string.IsNullOrWhiteSpace(asset.MetadataJson))
+                {
+                    errors.Add(
+                        $"Animation asset {assetIndex} has empty metadata."
+                    );
+                }
+                else
+                {
+                    try
+                    {
+                        using JsonDocument metadata =
+                            JsonDocument.Parse(asset.MetadataJson);
+
+                        if (metadata.RootElement.ValueKind != JsonValueKind.Object)
+                        {
+                            errors.Add(
+                                $"Animation asset {assetIndex} metadata must be a JSON object."
+                            );
+                        }
+                        else if (
+                            !metadata.RootElement.TryGetProperty(
+                                "frames",
+                                out JsonElement frames
+                            ) ||
+                            frames.ValueKind != JsonValueKind.Array ||
+                            frames.GetArrayLength() == 0
+                        )
+                        {
+                            errors.Add(
+                                $"Animation asset {assetIndex} metadata must contain a non-empty frames array."
+                            );
+                        }
+                    }
+                    catch (JsonException)
+                    {
+                        errors.Add(
+                            $"Animation asset {assetIndex} has invalid JSON metadata."
                         );
                     }
                 }
