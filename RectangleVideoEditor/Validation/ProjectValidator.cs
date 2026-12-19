@@ -458,6 +458,9 @@ internal class ProjectValidator
                                     errors.Add(
                                         $"Animation asset {assetIndex}, frame {frameIndex} must be a JSON object."
                                     );
+
+                                    frameIndex++;
+                                    continue;
                                 }
                                 else if (
                                     !frame.TryGetProperty("duration", out JsonElement duration) ||
@@ -613,7 +616,210 @@ internal class ProjectValidator
                                     }
                                 }
 
+                                // Validate the rotated property.
+                                bool isRotated = false;
+
+                                if (frame.TryGetProperty("rotated", out JsonElement rotated))
+                                {
+                                    if (rotated.ValueKind != JsonValueKind.True &&
+                                        rotated.ValueKind != JsonValueKind.False)
+                                    {
+                                        errors.Add(
+                                            $"Animation asset {assetIndex}, frame {frameIndex} has an invalid rotated property."
+                                        );
+                                    }
+                                    else
+                                    {
+                                        isRotated = rotated.GetBoolean();
+                                    }
+                                }
+
+                                // Check whether atlas dimensions match the trimmed sprite dimensions.
+                                if (
+                                    frame.TryGetProperty("frame", out JsonElement atlasRectangle) &&
+                                    atlasRectangle.ValueKind == JsonValueKind.Object &&
+                                    atlasRectangle.TryGetProperty("w", out JsonElement atlasFrameWidth) &&
+                                    atlasFrameWidth.TryGetInt32(out int atlasFrameWidthValue) &&
+                                    atlasFrameWidthValue > 0 &&
+                                    atlasRectangle.TryGetProperty("h", out JsonElement atlasFrameHeight) &&
+                                    atlasFrameHeight.TryGetInt32(out int atlasFrameHeightValue) &&
+                                    atlasFrameHeightValue > 0 &&
+                                    frame.TryGetProperty("spriteSourceSize", out JsonElement trimmedRectangle) &&
+                                    trimmedRectangle.ValueKind == JsonValueKind.Object &&
+                                    trimmedRectangle.TryGetProperty("w", out JsonElement trimmedFrameWidth) &&
+                                    trimmedFrameWidth.TryGetInt32(out int trimmedFrameWidthValue) &&
+                                    trimmedFrameWidthValue > 0 &&
+                                    trimmedRectangle.TryGetProperty("h", out JsonElement trimmedFrameHeight) &&
+                                    trimmedFrameHeight.TryGetInt32(out int trimmedFrameHeightValue) &&
+                                    trimmedFrameHeightValue > 0
+                                )
+                                {
+                                    bool dimensionsMatch = isRotated
+                                        ? atlasFrameWidthValue == trimmedFrameHeightValue &&
+                                          atlasFrameHeightValue == trimmedFrameWidthValue
+                                        : atlasFrameWidthValue == trimmedFrameWidthValue &&
+                                          atlasFrameHeightValue == trimmedFrameHeightValue;
+
+                                    if (!dimensionsMatch)
+                                    {
+                                        errors.Add(
+                                            $"Animation asset {assetIndex}, frame {frameIndex} has inconsistent atlas and trimmed sprite dimensions."
+                                        );
+                                    }
+                                }
+
                                 frameIndex++;
+                            }
+
+                            // Validate atlas metadata.
+                            if (!metadata.RootElement.TryGetProperty("meta", out JsonElement meta) ||
+                                meta.ValueKind != JsonValueKind.Object)
+                            {
+                                errors.Add(
+                                    $"Animation asset {assetIndex} has invalid atlas metadata."
+                                );
+                            }
+                            else if (
+                                !meta.TryGetProperty("size", out JsonElement atlasSize) ||
+                                atlasSize.ValueKind != JsonValueKind.Object
+                            )
+                            {
+                                errors.Add(
+                                    $"Animation asset {assetIndex} has invalid atlas size."
+                                );
+                            }
+                            else if (
+                                !atlasSize.TryGetProperty("w", out JsonElement atlasWidth) ||
+                                !atlasWidth.TryGetInt32(out int atlasWidthValue) ||
+                                atlasWidthValue < 1 ||
+                                !atlasSize.TryGetProperty("h", out JsonElement atlasHeight) ||
+                                !atlasHeight.TryGetInt32(out int atlasHeightValue) ||
+                                atlasHeightValue < 1
+                            )
+                            {
+                                errors.Add(
+                                    $"Animation asset {assetIndex} has invalid atlas dimensions."
+                                );
+                            }
+                            else if (
+                                atlasWidthValue != asset.PixelWidth ||
+                                atlasHeightValue != asset.PixelHeight
+                            )
+                            {
+                                errors.Add(
+                                    $"Animation asset {assetIndex} metadata dimensions do not match its atlas image dimensions."
+                                );
+                            }
+
+                            // Validate animation frame tags.
+                            if (metadata.RootElement.TryGetProperty("meta", out JsonElement tagMeta) &&
+                                tagMeta.ValueKind == JsonValueKind.Object &&
+                                tagMeta.TryGetProperty("frameTags", out JsonElement frameTags))
+                            {
+                                if (frameTags.ValueKind != JsonValueKind.Array)
+                                {
+                                    errors.Add(
+                                        $"Animation asset {assetIndex} has an invalid frame tags array."
+                                    );
+                                }
+                                else
+                                {
+                                    var tagNames = new HashSet<string>();
+                                    int tagIndex = 0;
+                                    int frameCount = frames.GetArrayLength();
+
+                                    foreach (JsonElement tag in frameTags.EnumerateArray())
+                                    {
+                                        if (tag.ValueKind != JsonValueKind.Object)
+                                        {
+                                            errors.Add(
+                                                $"Animation asset {assetIndex}, tag {tagIndex} must be a JSON object."
+                                            );
+
+                                            tagIndex++;
+                                            continue;
+                                        }
+
+                                        // Validate tag name.
+                                        if (!tag.TryGetProperty("name", out JsonElement tagName) ||
+                                            tagName.ValueKind != JsonValueKind.String ||
+                                            string.IsNullOrWhiteSpace(tagName.GetString()))
+                                        {
+                                            errors.Add(
+                                                $"Animation asset {assetIndex}, tag {tagIndex} has an invalid name."
+                                            );
+                                        }
+                                        else if (!tagNames.Add(tagName.GetString()!))
+                                        {
+                                            errors.Add(
+                                                $"Animation asset {assetIndex}, tag {tagIndex} has a duplicate name."
+                                            );
+                                        }
+
+                                        // Validate frame range.
+                                        if (
+                                            !tag.TryGetProperty("from", out JsonElement tagFrom) ||
+                                            !tagFrom.TryGetInt32(out int fromValue) ||
+                                            fromValue < 0 ||
+                                            !tag.TryGetProperty("to", out JsonElement tagTo) ||
+                                            !tagTo.TryGetInt32(out int toValue) ||
+                                            toValue < 0 ||
+                                            fromValue > toValue ||
+                                            toValue >= frameCount
+                                        )
+                                        {
+                                            errors.Add(
+                                                $"Animation asset {assetIndex}, tag {tagIndex} has an invalid frame range."
+                                            );
+                                        }
+
+                                        // Validate playback direction.
+                                        if (
+                                            !tag.TryGetProperty("direction", out JsonElement direction) ||
+                                            direction.ValueKind != JsonValueKind.String ||
+                                            (direction.GetString() != "forward" &&
+                                             direction.GetString() != "reverse" &&
+                                             direction.GetString() != "pingpong")
+                                        )
+                                        {
+                                            errors.Add(
+                                                $"Animation asset {assetIndex}, tag {tagIndex} has an invalid playback direction."
+                                            );
+                                        }
+
+                                        // Validate repeat count.
+                                        // As of december 2026, Aseprite stores repeat values as string.
+                                        // This block supports both strings and numbers, just in case.
+                                        if (tag.TryGetProperty("repeat", out JsonElement repeat))
+                                        {
+                                            bool validRepeat = false;
+                                            int repeatValue = -1;
+
+                                            if (repeat.ValueKind == JsonValueKind.String)
+                                            {
+                                                validRepeat = int.TryParse(
+                                                    repeat.GetString(),
+                                                    System.Globalization.NumberStyles.Integer,
+                                                    System.Globalization.CultureInfo.InvariantCulture,
+                                                    out repeatValue
+                                                );
+                                            }
+                                            else if (repeat.ValueKind == JsonValueKind.Number)
+                                            {
+                                                validRepeat = repeat.TryGetInt32(out repeatValue);
+                                            }
+
+                                            if (!validRepeat || repeatValue < 0)
+                                            {
+                                                errors.Add(
+                                                    $"Animation asset {assetIndex}, tag {tagIndex} has an invalid repeat count."
+                                                );
+                                            }
+                                        }
+
+                                        tagIndex++;
+                                    }
+                                }
                             }
                         }
                     }
