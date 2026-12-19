@@ -505,10 +505,10 @@ internal class ProjectValidator
 
                                     else
                                     {
-                                        int xValue = frameRectangle.GetProperty("x").GetInt32();
-                                        int yValue = frameRectangle.GetProperty("y").GetInt32();
-                                        int widthValue = frameRectangle.GetProperty("w").GetInt32();
-                                        int heightValue = frameRectangle.GetProperty("h").GetInt32();
+                                        xValue = frameRectangle.GetProperty("x").GetInt32();
+                                        yValue = frameRectangle.GetProperty("y").GetInt32();
+                                        widthValue = frameRectangle.GetProperty("w").GetInt32();
+                                        heightValue = frameRectangle.GetProperty("h").GetInt32();
 
                                         if ((long)xValue + widthValue > asset.PixelWidth ||
                                             (long)yValue + heightValue > asset.PixelHeight)
@@ -517,6 +517,99 @@ internal class ProjectValidator
                                                 $"Animation asset {assetIndex}, frame {frameIndex} extends beyond the atlas image boundaries."
                                             );
                                         }
+                                    }
+                                }
+
+                                if (!frame.TryGetProperty("sourceSize", out JsonElement sourceSize) ||
+                                    sourceSize.ValueKind != JsonValueKind.Object)
+                                {
+                                    errors.Add(
+                                        $"Animation asset {assetIndex}, frame {frameIndex} has an invalid source size."
+                                    );
+                                }
+                                else if (
+                                    !sourceSize.TryGetProperty("w", out JsonElement sourceWidth) ||
+                                    !sourceWidth.TryGetInt32(out int sourceWidthValue) ||
+                                    sourceWidthValue < 1 ||
+                                    !sourceSize.TryGetProperty("h", out JsonElement sourceHeight) ||
+                                    !sourceHeight.TryGetInt32(out int sourceHeightValue) ||
+                                    sourceHeightValue < 1
+                                )
+                                {
+                                    errors.Add(
+                                        $"Animation asset {assetIndex}, frame {frameIndex} has invalid source size dimensions."
+                                    );
+                                }
+
+                                // Validate the trimmed sprite rectangle.
+                                if (!frame.TryGetProperty("spriteSourceSize", out JsonElement spriteSourceSize) ||
+                                    spriteSourceSize.ValueKind != JsonValueKind.Object)
+                                {
+                                    errors.Add(
+                                        $"Animation asset {assetIndex}, frame {frameIndex} has an invalid sprite source size."
+                                    );
+                                }
+                                else if (
+                                    !spriteSourceSize.TryGetProperty("x", out JsonElement sourceX) ||
+                                    !sourceX.TryGetInt32(out int sourceXValue) ||
+                                    sourceXValue < 0 ||
+                                    !spriteSourceSize.TryGetProperty("y", out JsonElement sourceY) ||
+                                    !sourceY.TryGetInt32(out int sourceYValue) ||
+                                    sourceYValue < 0
+                                )
+                                {
+                                    errors.Add(
+                                        $"Animation asset {assetIndex}, frame {frameIndex} has invalid sprite source coordinates."
+                                    );
+                                }
+                                else if (
+                                    !spriteSourceSize.TryGetProperty("w", out JsonElement sourceWidthTrimmed) ||
+                                    !sourceWidthTrimmed.TryGetInt32(out int sourceWidthTrimmedValue) ||
+                                    sourceWidthTrimmedValue < 1 ||
+                                    !spriteSourceSize.TryGetProperty("h", out JsonElement sourceHeightTrimmed) ||
+                                    !sourceHeightTrimmed.TryGetInt32(out int sourceHeightTrimmedValue) ||
+                                    sourceHeightTrimmedValue < 1
+                                )
+                                {
+                                    errors.Add(
+                                        $"Animation asset {assetIndex}, frame {frameIndex} has invalid sprite source dimensions."
+                                    );
+                                }
+
+                                // Check whether the trimmed sprite fits within its original canvas.
+                                if (
+                                    frame.TryGetProperty("sourceSize", out JsonElement originalSize) &&
+                                    originalSize.ValueKind == JsonValueKind.Object &&
+                                    originalSize.TryGetProperty("w", out JsonElement originalWidth) &&
+                                    originalWidth.TryGetInt32(out int originalWidthValue) &&
+                                    originalWidthValue > 0 &&
+                                    originalSize.TryGetProperty("h", out JsonElement originalHeight) &&
+                                    originalHeight.TryGetInt32(out int originalHeightValue) &&
+                                    originalHeightValue > 0 &&
+                                    frame.TryGetProperty("spriteSourceSize", out JsonElement trimmedSize) &&
+                                    trimmedSize.ValueKind == JsonValueKind.Object &&
+                                    trimmedSize.TryGetProperty("x", out JsonElement trimmedX) &&
+                                    trimmedX.TryGetInt32(out int trimmedXValue) &&
+                                    trimmedXValue >= 0 &&
+                                    trimmedSize.TryGetProperty("y", out JsonElement trimmedY) &&
+                                    trimmedY.TryGetInt32(out int trimmedYValue) &&
+                                    trimmedYValue >= 0 &&
+                                    trimmedSize.TryGetProperty("w", out JsonElement trimmedWidth) &&
+                                    trimmedWidth.TryGetInt32(out int trimmedWidthValue) &&
+                                    trimmedWidthValue > 0 &&
+                                    trimmedSize.TryGetProperty("h", out JsonElement trimmedHeight) &&
+                                    trimmedHeight.TryGetInt32(out int trimmedHeightValue) &&
+                                    trimmedHeightValue > 0
+                                )
+                                {
+                                    if (
+                                        (long)trimmedXValue + trimmedWidthValue > originalWidthValue ||
+                                        (long)trimmedYValue + trimmedHeightValue > originalHeightValue
+                                    )
+                                    {
+                                        errors.Add(
+                                            $"Animation asset {assetIndex}, frame {frameIndex} has a trimmed sprite rectangle that extends beyond its original canvas."
+                                        );
                                     }
                                 }
 
