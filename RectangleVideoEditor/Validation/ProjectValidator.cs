@@ -447,6 +447,82 @@ internal class ProjectValidator
                                 $"Animation asset {assetIndex} metadata must contain a non-empty frames array."
                             );
                         }
+                        else
+                        {
+                            int frameIndex = 0;
+
+                            foreach (JsonElement frame in frames.EnumerateArray())
+                            {
+                                if (frame.ValueKind != JsonValueKind.Object)
+                                {
+                                    errors.Add(
+                                        $"Animation asset {assetIndex}, frame {frameIndex} must be a JSON object."
+                                    );
+                                }
+                                else if (
+                                    !frame.TryGetProperty("duration", out JsonElement duration) ||
+                                    duration.ValueKind != JsonValueKind.Number ||
+                                    !duration.TryGetInt32(out int durationMilliseconds) ||
+                                    durationMilliseconds < 1
+                                )
+                                {
+                                    errors.Add(
+                                        $"Animation asset {assetIndex}, frame {frameIndex} has an invalid duration."
+                                    );
+                                }
+
+                                if (!frame.TryGetProperty("frame", out JsonElement frameRectangle) ||
+                                    frameRectangle.ValueKind != JsonValueKind.Object)
+                                {
+                                    errors.Add(
+                                        $"Animation asset {assetIndex}, frame {frameIndex} has an invalid atlas rectangle."
+                                    );
+                                }
+                                else
+                                {
+                                    bool validCoordinates =
+                                        frameRectangle.TryGetProperty("x", out JsonElement x) &&
+                                        x.TryGetInt32(out int xValue) &&
+                                        xValue >= 0 &&
+                                        frameRectangle.TryGetProperty("y", out JsonElement y) &&
+                                        y.TryGetInt32(out int yValue) &&
+                                        yValue >= 0;
+
+                                    bool validDimensions =
+                                        frameRectangle.TryGetProperty("w", out JsonElement width) &&
+                                        width.TryGetInt32(out int widthValue) &&
+                                        widthValue > 0 &&
+                                        frameRectangle.TryGetProperty("h", out JsonElement height) &&
+                                        height.TryGetInt32(out int heightValue) &&
+                                        heightValue > 0;
+
+                                    if (!validCoordinates || !validDimensions)
+                                    {
+                                        errors.Add(
+                                            $"Animation asset {assetIndex}, frame {frameIndex} has invalid atlas rectangle dimensions or coordinates."
+                                        );
+                                    }
+
+                                    else
+                                    {
+                                        int xValue = frameRectangle.GetProperty("x").GetInt32();
+                                        int yValue = frameRectangle.GetProperty("y").GetInt32();
+                                        int widthValue = frameRectangle.GetProperty("w").GetInt32();
+                                        int heightValue = frameRectangle.GetProperty("h").GetInt32();
+
+                                        if ((long)xValue + widthValue > asset.PixelWidth ||
+                                            (long)yValue + heightValue > asset.PixelHeight)
+                                        {
+                                            errors.Add(
+                                                $"Animation asset {assetIndex}, frame {frameIndex} extends beyond the atlas image boundaries."
+                                            );
+                                        }
+                                    }
+                                }
+
+                                frameIndex++;
+                            }
+                        }
                     }
                     catch (JsonException)
                     {
