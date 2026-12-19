@@ -144,6 +144,36 @@ public class SpriteRenderer
         return result;
     }
 
+    public void RetainAssets(IReadOnlyCollection<SpriteAsset> assets)
+    {
+        ArgumentNullException.ThrowIfNull(assets);
+
+        // Collect the IDs of assets that still belong to the project.
+        var activeAssetIds = new HashSet<Guid>();
+
+        foreach (SpriteAsset asset in assets)
+        {
+            activeAssetIds.Add(asset.Id);
+        }
+
+        // Identify cached images that no longer belong to the project.
+        var obsoleteAssetIds = new List<Guid>();
+
+        foreach (Guid cachedAssetId in _imageCache.Keys)
+        {
+            if (!activeAssetIds.Contains(cachedAssetId))
+            {
+                obsoleteAssetIds.Add(cachedAssetId);
+            }
+        }
+
+        // Remove obsolete images and their associated crop caches.
+        foreach (Guid obsoleteAssetId in obsoleteAssetIds)
+        {
+            _imageCache.Remove(obsoleteAssetId);
+        }
+    }
+
     private byte[] GetCroppedPixels(
     SpriteAsset asset,
     SpriteData sprite)

@@ -29,6 +29,9 @@ public class FrameRenderer
         ArgumentNullException.ThrowIfNull(frame);
         ArgumentNullException.ThrowIfNull(project);
 
+        // Remove cached images that no longer belong to this project.
+        _spriteRenderer.RetainAssets(project.SpriteAssets);
+
         // Remove previous visual elements.
         canvas.Children.Clear();
 
