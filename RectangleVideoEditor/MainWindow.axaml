@@ -151,6 +151,24 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    
+                    <Separator />
+
+                    <!-- Animation assets list -->
+                    <TextBlock
+                        Text="Animation assets"
+                        FontWeight="Bold"
+                        Margin="0,12,0,4" />
+
+                    <ItemsControl ItemsSource="{Binding AnimationAssets}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:AnimationAsset">
+                                <TextBlock
+                                    Text="{Binding Name}"
+                                    Margin="0,2" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
                 </StackPanel>
 

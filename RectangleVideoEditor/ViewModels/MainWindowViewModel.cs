@@ -16,10 +16,15 @@ public class MainWindowViewModel
     public Project Project { get; }
 
     // All the tracks in the project.
-    public ObservableCollection<TimelineTrackViewModel> TimelineTracks { get; }
-    = new();
+    public ObservableCollection<TimelineTrackViewModel> TimelineTracks { get; } = new();
+
     // The audio tracks among all the tracks in the project.
     public ObservableCollection<TimelineTrackViewModel> AudioTracks { get; } = new();
+
+    // All animation assets available in the project.
+    // Project.AnimationAssets is the authoritative project collection,
+    // while this property serves to notify changes to the UI.
+    public ObservableCollection<AnimationAsset> AnimationAssets { get; } = new();
 
     // All currently selected tracks.
     public ObservableCollection<TimelineTrackViewModel> SelectedTracks { get; } = new();
@@ -153,6 +158,7 @@ public class MainWindowViewModel
         );
 
         Project.AnimationAssets.Add(asset);
+        AnimationAssets.Add(asset);
 
         return asset;
     }
