@@ -28,6 +28,9 @@
             <MenuItem Header="_File">
                 <MenuItem Header="Import Audio..."
                           Click="ImportAudio_Click" />
+
+                <MenuItem Header="Import Animation..."
+                          Click="ImportAnimation_Click" />
             </MenuItem>
         </Menu>
 

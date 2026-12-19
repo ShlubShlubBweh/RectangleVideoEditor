@@ -169,6 +169,8 @@ public partial class MainWindow : Window
             }
         );
 
+
+
         // Stop if the user cancelled the file picker.
         if (selectedFiles.Count == 0)
             return;
@@ -188,6 +190,69 @@ public partial class MainWindow : Window
 
         // Import the audio file into the project.
         viewModel.ImportAudio(sourceFilePath);
+    }
+
+
+    private async void ImportAnimation_Click(
+        object? sender,
+        Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        // Ask the user to select the animation atlas image.
+        var imageFiles = await StorageProvider.OpenFilePickerAsync(
+            new FilePickerOpenOptions
+            {
+                Title = "Select Animation Atlas Image",
+                AllowMultiple = false,
+                FileTypeFilter = new[]
+                {
+                new FilePickerFileType("PNG images")
+                {
+                    Patterns = new[] { "*.png" }
+                }
+                }
+            }
+        );
+
+        // Stop if the user cancelled.
+        if (imageFiles.Count == 0)
+            return;
+
+        string? imageFilePath = imageFiles[0].TryGetLocalPath();
+
+        if (imageFilePath == null)
+            return;
+
+        // Ask the user to select the Aseprite JSON metadata.
+        var metadataFiles = await StorageProvider.OpenFilePickerAsync(
+            new FilePickerOpenOptions
+            {
+                Title = "Select Animation Metadata",
+                AllowMultiple = false,
+                FileTypeFilter = new[]
+                {
+                new FilePickerFileType("JSON files")
+                {
+                    Patterns = new[] { "*.json" }
+                }
+                }
+            }
+        );
+
+        // Stop if the user cancelled.
+        if (metadataFiles.Count == 0)
+            return;
+
+        string? metadataFilePath = metadataFiles[0].TryGetLocalPath();
+
+        if (metadataFilePath == null)
+            return;
+
+        // Get the current project ViewModel.
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        // Import the animation into the project.
+        viewModel.ImportAnimation(imageFilePath, metadataFilePath);
     }
 
     public MainWindow()
