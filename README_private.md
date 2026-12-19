@@ -117,6 +117,17 @@ When importing audio files, 2 files with the same file name will be considered d
 (projet C#(37))
 Settled on the design to have Lua scripts handle images and animations.
 
+---
+
+From "projet C#(42)" :
+
+About image caches :
+- Decoded images are cached.
+- Cropped regions are cached.
+- Each image has a maximum of 256 cached crops.
+- Old crops are evicted using FIFO.
+- Cache cleanup can be triggered when assets are removed.
+
 # Feelings
 
 - (2026.12.12) I don't think rewriting ChatGPT code by hand is that useful, since it doesn't seem to help much at improving my ability to generate code myself.
