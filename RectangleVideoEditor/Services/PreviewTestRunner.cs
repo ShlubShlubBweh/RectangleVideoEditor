@@ -19,6 +19,7 @@ public sealed class PreviewTestRunner
     private readonly FrameProcessor _processor = new();
     private readonly ProjectInitializer _projectInitializer = new();
     private readonly SpriteAssetImporter _spriteAssetImporter = new();
+    private readonly AnimationAssetImporter _animationAssetImporter = new();
 
     public (Project Project, ProcessedFrame Frame) CreateTestFrame()
     {
@@ -44,6 +45,30 @@ public sealed class PreviewTestRunner
         );
 
         project.SpriteAssets.Add(importedSprite);
+
+        // Import the test animation.
+        string animationImagePath = Path.Combine(
+            projectDirectory,
+            "Animation1.png"
+        );
+
+        string animationMetadataPath = Path.Combine(
+            projectDirectory,
+            "Animation1.json"
+        );
+
+        AnimationAsset importedAnimation = _animationAssetImporter.Import(
+            animationImagePath,
+            animationMetadataPath,
+            project
+        );
+
+        project.AnimationAssets.Add(importedAnimation);
+
+        Debug.WriteLine(
+            $"Imported animation: {importedAnimation.Name} " +
+            $"({importedAnimation.PixelWidth}x{importedAnimation.PixelHeight})"
+        );
 
         // Load ScriptPacks and create a test timeline effect.
         ScriptPackRuntimeCatalog runtimeCatalog =
@@ -266,7 +291,8 @@ public sealed class PreviewTestRunner
 
             AssetAssignments = new Dictionary<string, Guid>
             {
-                ["heroImage"] = project.SpriteAssets[0].Id
+                ["heroImage"] = project.SpriteAssets[0].Id,
+                ["heroWalk"] = project.AnimationAssets[0].Id
             },
 
             TrackId = videoTrack.Id,
