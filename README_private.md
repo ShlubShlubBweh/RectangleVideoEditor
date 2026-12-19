@@ -128,6 +128,57 @@ About image caches :
 - Old crops are evicted using FIFO.
 - Cache cleanup can be triggered when assets are removed.
 
+---
+
+From "projet C#(43)"
+
+For JSON arrays, we settled on the following :
+- JSON objects become Lua tables with string keys.
+- JSON arrays become Lua tables with numeric indices, with a small marker in their metatable identifying them as arrays. This also preserves empty arrays.
+- JSON null becomes a special sentinel, accessible as skare.jsonNull (turning it into a `nil` Lua field would be ambiguous, and cause table iteration issues).
+
+Additionally, JSON arrays will be assigned a metatable containing the field `.__jsonArray = true`. This metatable is currently stored under `skare.__jsonArrayMetatable`.
+That allows to identify Json metatable through `getmetatable(heroWalk.metadata.frames).__jsonArray`.
+
+--- 
+
+From "projet C#(43)"
+
+When a Lua effect script requires an asset of type "image", it gets passed the following table :
+```lua
+--[[
+@field image  A value that represents the source image.
+@field width  The width of the source image.
+@field height  The height of the source image.
+]]
+```
+And for a request of type "animation" :
+```lua
+--[[
+@field image  A value that represents the source image.
+@field width  The width of the source image.
+@field height  The height of the source image.
+@field metadata  The metadata of the animation (for aseprite, this is the parsed content of the JSON file).
+]]
+```
+
+To draw a sprite through a Lua effect, in the returned table of `skare.draw`, add such table :
+```lua
+--[[
+@field skaretype  The type of skare object to draw ; "rectangle" or "sprite".
+@field source  The source image (found in the .image field of image/animation tables obtained as assets arguments).
+@field x  The X position where to draw the sprite on screen.
+@field y  The Y position where to draw the sprite on screen.
+@field sourceX  In the source image, the topmost position of the rectangular area to draw into the resulting sprite.
+@field sourceX  In the source image, the leftmost position of the rectangular area to draw into the resulting sprite.
+@field width  In the source image, the width of the rectangular area to draw into the resulting sprite (capped to 32, cannot be less than 0).
+@field height  In the source image, the height of the rectangular area to draw into the resulting sprite (capped to 32, cannot be less than 0).
+@field rotation  The rotation to apply to apply to the resulting sprite (degrees = math.floor(n) * 90).
+@field originX  The X offset of the pivot for sprite rotation, relatively to the top left corner of the unrotated sprite.
+@field originY  The Y offset of the pivot for sprite rotation, relatively to the top left corner of the unrotated sprite.
+]]
+```
+
 # Feelings
 
 - (2026.12.12) I don't think rewriting ChatGPT code by hand is that useful, since it doesn't seem to help much at improving my ability to generate code myself.

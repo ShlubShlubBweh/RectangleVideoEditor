@@ -23,9 +23,9 @@ public class SpriteAssetImporter
                 "The project paths have not been initialized."
             );
 
-        string spriteDirectory = project.Paths.SpritesDirectory;
+        string imageDirectory = project.Paths.ImagesDirectory;
 
-        if (!Directory.Exists(spriteDirectory))
+        if (!Directory.Exists(imageDirectory))
             throw new DirectoryNotFoundException(
                 "The project's sprite directory does not exist."
             );
@@ -39,7 +39,7 @@ public class SpriteAssetImporter
         Guid assetId = Guid.NewGuid();
 
         string assetFilePath = Path.Combine(
-            spriteDirectory,
+            imageDirectory,
             $"{assetId}.png"
         );
 

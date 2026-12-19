@@ -41,9 +41,9 @@ public class AnimationAssetImporter
             );
         }
 
-        string spriteDirectory = project.Paths.SpritesDirectory;
+        string animationDirectory = project.Paths.AnimationsDirectory;
 
-        if (!Directory.Exists(spriteDirectory))
+        if (!Directory.Exists(animationDirectory))
         {
             throw new DirectoryNotFoundException(
                 "The project's sprite directory does not exist."
@@ -82,7 +82,7 @@ public class AnimationAssetImporter
         Guid assetId = Guid.NewGuid();
 
         string assetFilePath = Path.Combine(
-            spriteDirectory,
+            animationDirectory,
             $"{assetId}.png"
         );
 
