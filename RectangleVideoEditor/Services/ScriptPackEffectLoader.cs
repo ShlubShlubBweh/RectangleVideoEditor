@@ -13,7 +13,10 @@ namespace RectangleVideoEditor.Services;
 /// </summary>
 public class ScriptPackEffectLoader
 {
-    public LoadedScriptPackEffects Load(ResolvedScriptPack pack)
+    public LoadedScriptPackEffects Load(
+        ResolvedScriptPack pack,
+        LoadedScriptPackLibraries currentPackLibraries,
+        Func<ResolvedScriptPack, LoadedScriptPackLibraries?> getLibraries)
     {
         ArgumentNullException.ThrowIfNull(pack);
 
@@ -81,7 +84,11 @@ public class ScriptPackEffectLoader
 
                     // Retrieve and validate metadata exactly once.
                     EffectScriptMetadata metadata =
-                        metadataReader.ReadMetadata(sourceCode);
+                        metadataReader.ReadMetadata(
+                            sourceCode,
+                            currentPackLibraries,
+                            getLibraries
+                        );
 
                     var effect = new LoadedEffectScript(
                         pack,

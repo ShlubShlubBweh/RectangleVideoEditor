@@ -14,7 +14,7 @@ namespace RectangleVideoEditor.Scripting;
 public class LuaLibraryRegistrar
 {
     private readonly Lua _lua;
-    private readonly ScriptPackRuntimeCatalog _runtimeCatalog;
+    private readonly Func<ResolvedScriptPack, LoadedScriptPackLibraries?> _getLibraries;
 
     // Maps each loaded ScriptPack to its library scripts.
     private readonly Dictionary<
@@ -34,13 +34,21 @@ public class LuaLibraryRegistrar
         new(StringComparer.Ordinal);
 
     public LuaLibraryRegistrar(
+    Lua lua,
+    LoadedScriptPackLibraries currentPack,
+    ScriptPackRuntimeCatalog runtimeCatalog)
+    : this(lua, currentPack, CreateRuntimeLibraryResolver(runtimeCatalog))
+    {
+    }
+
+    public LuaLibraryRegistrar(
         Lua lua,
         LoadedScriptPackLibraries currentPack,
-        ScriptPackRuntimeCatalog runtimeCatalog)
+        Func<ResolvedScriptPack, LoadedScriptPackLibraries?> getLibraries)
     {
         _lua = lua ?? throw new ArgumentNullException(nameof(lua));
-        _runtimeCatalog = runtimeCatalog
-            ?? throw new ArgumentNullException(nameof(runtimeCatalog));
+        _getLibraries = getLibraries
+            ?? throw new ArgumentNullException(nameof(getLibraries));
 
         ArgumentNullException.ThrowIfNull(currentPack);
 
@@ -58,6 +66,34 @@ public class LuaLibraryRegistrar
         RegisterPackLibraries(currentPack);
 
         RegisterRequireFunction();
+    }
+
+    private static Func<ResolvedScriptPack, LoadedScriptPackLibraries?>
+        CreateRuntimeLibraryResolver(ScriptPackRuntimeCatalog runtimeCatalog)
+    {
+        ArgumentNullException.ThrowIfNull(runtimeCatalog);
+
+        return resolvedDependency =>
+        {
+            var metadata = resolvedDependency.Metadata;
+
+            if (metadata == null)
+                return null;
+
+            if (!runtimeCatalog.TryGetPack(
+                metadata.Id,
+                metadata.Version,
+                out LoadedScriptPackRuntime? dependencyRuntime) ||
+                dependencyRuntime == null)
+            {
+                return null;
+            }
+
+            if (!ReferenceEquals(dependencyRuntime.Pack, resolvedDependency))
+                return null;
+
+            return dependencyRuntime.Libraries;
+        };
     }
 
     /// <summary>
@@ -119,32 +155,18 @@ public class LuaLibraryRegistrar
                 );
             }
 
-            var metadata = resolvedDependency.Metadata
-                ?? throw new InvalidOperationException(
-                    $"Dependency '{packAlias}' has no metadata."
-                );
+            loadedPack = _getLibraries(resolvedDependency)
+            ?? throw new InvalidOperationException(
+                $"The libraries for dependency '{packAlias}' are unavailable."
+            );
 
-            if (!_runtimeCatalog.TryGetPack(
-                metadata.Id,
-                metadata.Version,
-                out LoadedScriptPackRuntime? dependencyRuntime) ||
-                dependencyRuntime == null)
+            if (!ReferenceEquals(loadedPack.Pack, resolvedDependency))
             {
                 throw new InvalidOperationException(
-                    $"The runtime for dependency '{packAlias}' " +
-                    $"({metadata.Id}, version {metadata.Version}) is unavailable."
+                    $"The libraries found for dependency '{packAlias}' " +
+                    "do not match the resolved dependency."
                 );
             }
-
-            if (!ReferenceEquals(dependencyRuntime.Pack, resolvedDependency))
-            {
-                throw new InvalidOperationException(
-                    $"The runtime found for dependency '{packAlias}' " +
-                    "does not match the resolved dependency."
-                );
-            }
-
-            loadedPack = dependencyRuntime.Libraries;
 
             if (!loadedPack.IsValid)
             {

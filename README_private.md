@@ -2,6 +2,24 @@
 
 `Pass project dimensions to Lua effects`
 
+---
+
+In `LuaFrameGenerator.cs`, we named things assuming that effects could only return rectangles.
+e.g. `"The skare.draw() function must return exactly one rectangle table."`
+Update these to reflect that effects can now return rectangle or sprite instructions.
+
+---
+
+From projet C# (51) :
+> My current preferred idea would be to eventually make a Lua IDE (either within the video editor or as a different program) to ease the process of creating script packs.
+Then, I could store effect script metadata within a Lua multi-line comment in the beginning of the effect script, in a C#-readable format, allowing to keep both metadata and code in the same file without having to run the file to access the metadata.
+> 
+> However, such custom IDE would be more of a QoL feature that I don't currently find prioritary (especially if we adjust how scripts work in the future).
+Thus, for now, I'd opt for giving the metadata-extraction process access to the ScriptPack library-loading system, and keep in mind that we might change this later.
+
+---
+
+
 # Remarks
 
 (2026.12.10) Some rendered rectangles would appear +- 1 pixel too wide. This was due to Windows screen scaling being at 125%. Rectangles will appear pixel-perfect by setting Windows screen scaling to 100%.
