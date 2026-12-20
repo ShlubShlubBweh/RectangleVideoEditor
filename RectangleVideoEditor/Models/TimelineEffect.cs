@@ -41,6 +41,13 @@ public class TimelineEffect
     // Additional parameters to pass to the effect script
     public Dictionary<string, double> Parameters { get; set; } = new();
 
+    /// <summary>
+    /// Stores the instances of all parameters declared by this effect.
+    /// The dictionary key is the parameter identifier declared in metadata.
+    /// </summary>
+    public Dictionary<string, EffectParameterInstance> ParameterInstances
+        { get; set; } = new();
+
     // Maps each declared asset slot to its assigned project asset ID.
     // A missing key means that the slot has no assigned asset.
     public Dictionary<string, Guid> AssetAssignments { get; set; } = new();

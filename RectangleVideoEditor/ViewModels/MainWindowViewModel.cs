@@ -1,6 +1,7 @@
 ﻿
 using System;
 using System.Collections.ObjectModel;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Avalonia.Remote.Protocol.Designer;
@@ -350,6 +351,18 @@ public class MainWindowViewModel : INotifyPropertyChanged
                 "The effect's ScriptPack has no metadata."
             );
 
+        // Create an instance of every parameter declared by the effect.
+        var parameterInstances =
+            new Dictionary<string, EffectParameterInstance>();
+
+        foreach (var parameter in effect.Metadata.Parameters)
+        {
+            parameterInstances.Add(
+                parameter.Key,
+                EffectParameterInstanceFactory.Create(parameter.Value)
+            );
+        }
+
         // Create the timeline effect.
         var timelineEffect = new TimelineEffect
         {
@@ -360,7 +373,9 @@ public class MainWindowViewModel : INotifyPropertyChanged
             TrackId = videoTrackViewModel.Track.Id,
 
             StartFrame = 0,
-            DurationFrames = 60
+            DurationFrames = 60,
+
+            ParameterInstances = parameterInstances,
         };
 
 
