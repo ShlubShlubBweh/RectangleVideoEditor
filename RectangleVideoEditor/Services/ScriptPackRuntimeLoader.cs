@@ -48,7 +48,11 @@ public class ScriptPackRuntimeLoader
                 _libraryLoader.Load(pack);
 
             LoadedScriptPackEffects effects =
-                _effectLoader.Load(pack);
+                _effectLoader.Load(
+                    pack,
+                    libraries,
+                    _ => null
+                );
 
             if (!libraries.IsValid)
             {
