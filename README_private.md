@@ -23,6 +23,22 @@ We can eventually simplify back this system once we switch to Lua-comment-based 
 
 ---
 
+Currently, an effect script with an empty effect where `.required = true` is considered invalid.
+Since newly-added effects should necessarly be empty at first (I don't want to have to setup the required assets slots as part of the pipeline of inserting a new effect to the timeline), I'd like to replace this behavior so effects with empty required slots are still runtime-valid, but the program won't execute their `skare.draw()` if any requested slot is empty.
+
+---
+
+In effect scripts, asset type can only be `"image"` or `"animation"`, but not both.
+Might wanna make that a list, and/or add `"any"`.
+
+---
+
+Currently for parameters, only the parameter itself has a description, not its fields.
+Might update that, but ask ChatGPT first whether it would be worth.
+
+---
+
+For effect parameters (Event / Gradual), thinking of passing the whole timeline data instead of just the time since the previous keyframe.
 
 # Remarks
 
