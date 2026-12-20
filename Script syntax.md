@@ -1,0 +1,146 @@
+# Globals
+
+## `skare`
+
+A table that contains global services for any script.
+
+### `.jsonNull`
+
+A special value used to illustrate JSON `null` values in Lua tables built from JSON.
+
+### `skare.__jsonArrayMetatable`
+
+A table whose reserved use is to be bound as a metatable to JSON arrays, allowing to differentiate them with Lua tables built from JSON objects.
+
+### `skare.draw()`
+
+A function to draw objects on screen, with the following arguments :
+- [elapsedSeconds](#elapsedseconds) : Seconds elapsed since the first frame of the effect.
+- [parameters](#parameters) : Parameters whose content is dictated by the metadata parameters field.
+- [assets](#assets) : The contents of filled asset slots.
+- [context](#context) : Project-wide data (FPS, canvas dimensions, etc.)
+
+#### Arguments
+
+##### `elapsedSeconds`
+
+A number indicating the time -in seconds- elapsed between the first frame of this effect and the current frame.
+
+##### `parameters`
+
+##### `assets`
+
+##### `context`
+
+
+#### Return
+
+`skare.draw()` must return a Lua table containing zero or more of the following objects :
+
+##### Rectangle object
+
+A lua table containing the following fields :
+- `.skareType` : The object type. For rectangles, must be `"rectangle"`. `nil` is also interpreted as the rectangle type, but consider using it a bad practice.
+- `.x` : Number, the x position where the rectangle should be drawn. Before rendering, this number is rounded through C# `MidpointRounding.AwayFromZero` : `1.49`->`1`, `1.5`->`2`, `-1.49`->`-1`, `-1.5`->`-2`.
+- `.y` : Number, the y position where the rectangle should be drawn. Rounded the same way as `x`.
+- `.width` : Number, must be greater or equal than 1. Rounded the same way as `x`.
+- `.height` : Number, must be greater or equal than 1. Rounded the same way as `x`.
+- `.colorIndex` : Number, must be an integer between `0` and `amount_of_palette_colors - 1`.
+
+##### Sprite object
+
+A lua table containing the following fields :
+- `.skareType` : The object type. For sprites, must be `"sprite"`.
+- `.source` : The source image. Source images are provided through [asset slots](#assetslots), whose data get passed to `skare.draw()` through the `assets` argument. The source image of an asset is located under `assets[sourceIndex].image`, for both single images and animations.
+- `.x` : Number, the x position where the rectangle should be drawn. Before rendering, this number is rounded through C# `MidpointRounding.AwayFromZero` : `1.49`->`1`, `1.5`->`2`, `-1.49`->`-1`, `-1.5`->`-2`.
+- `.y` : Number, the y position where the rectangle should be drawn. Rounded the same way as `x`.
+- `.sourceX` : Number, the x position of the top left of the rectangular area that will contain the part of the source image to draw in a sprite. Rounded the same way as `x`.
+- `.sourceY` : Number, the y position of the top left of the rectangular area that will contain the part of the source image to draw in a sprite. Rounded the same way as `x`.
+- `.width` : Number, the width of the rectangular area that will contain the part of the source image to draw in a sprite. Must be greater or equal than 1. Rounded the same way as `x`.
+- `.height` : Number, the height of the rectangular area that will contain the part of the source image to draw in a sprite. Must be greater or equal than 1. Rounded the same way as `x`.
+- `.originX` : Number, the x position of the pivot point used for rotating the sprite. Can be decimal.
+- `.originY` : Number, the y position of the pivot point used for rotating the sprite. Can be decimal.
+- `.rotation` : Number, the rotation of the sprite ; can only represent 0°, 90°, 180° or 270°. This value is rounded, then multiplied by 90 to find the rotation in degrees, by this exact formula : `degrees = [ ((Math.Floor(number) % 4) + 4) % 4 ] * 90`.
+
+# Effect metadata
+
+Effect scripts must return a valid metadata, defining things such as what should be passed to this effect's `skare.draw()`.
+
+# `.apiVersion`
+
+The version of the metadata-handling system that this metadata was written for.
+
+# `.assetSlots`
+
+A table that defines what assets will be passed to `skare.draw()`. It contains a list of asset slot objects.
+
+## Asset slot
+
+A table that contains information about a single asset that the editor is expected to provide.
+The index of this slot within the `.assetsSlots` table represents this slot's alias. If the asset slot is filled, its data will be passed to `skare.draw()` through the `assets` argument, at the location `assets[slot_alias]`.
+
+Asset slot fields :
+- `.displayName` : Non-empty string, the display name of the asset slot (notably used in visual interfaces).
+- `.assetType` : The allowed asset type. Must be either `"image"` for [images](#image), or `"animation"` for [animations](#animation) (migth wanna make it more flexible).
+- `.required` : Boolean, whether the `skare.draw()` of this effect cannot be called if this asset slot is empty.
+
+# Project assets
+
+Assets that the editor can pass to `skare.draw()`. Effects must declare [asset slots](#asset-slot) in order to get passed assets from the editor.
+Once an asset slot is filled, `skare.draw` can access its data through the `assets` argument, under `assets[slot_path]`.
+
+Lua cannot modify source assets directly (e.g. pixel modifications) ; this task is reserved to the C# part.
+
+## Asset types
+
+Assets come in the following types :
+
+### Image
+
+A table that represents a single image. The table has the following fields :
+- `.image` : A Guid that represents the source image. Used to identify a source image when ordering to draw [sprites](#sprite-object).
+- `.width` : The width of the source image.
+- `.height` : The height of the source image.
+
+### Animation
+
+A table that represents an animation.
+Animations currently support Aseprite format : They are made of one atlas image and one JSON metadata file.
+
+An animation has the following fields :
+- `.image` : A Guid that represents the source atlas image. Used to identify a source image when ordering to draw [sprites](#sprite-object).
+- `.width` : The width of the source image.
+- `.height` : The height of the source image.
+- `.metadata` : Contains the parsed JSON metadata of the animation, in the same hierarchy. See [details](#details-on-animation-metadata).
+
+#### Details on animation metadata
+
+Any Lua table generated from a JSON array gets the metatable `{__jsonArray = true}`. You can check whether a table was generated from a JSON array by running `getmetatable(heroWalk.metadata.frames).__jsonArray`.
+
+JSON arrays are translated into Lua arrays ; the later start from index `[1]`.
+One exception : **the Aseprite `metadata.frames` Lua array starts from zero**. It is still given the metatable `{__jsonArray = true}`.
+This is because several fields of Aseprite metadata refer to the `frames` table as a zero-based array ; I found less annoying to make a zero-array Lua exception than to force scripters to convert array indexes every time they use animation metadata.
+
+
+
+
+----
+
+skare.nilValue
+
+From projet C# (52) : 
+```lua
+parameters = {
+    color = {
+        displayName = "Color",
+        description = "The rectangle's palette color.",
+        type = "initial",
+
+        fields = {
+            value = {
+                default = 0
+            }
+        }
+    }
+}
+```

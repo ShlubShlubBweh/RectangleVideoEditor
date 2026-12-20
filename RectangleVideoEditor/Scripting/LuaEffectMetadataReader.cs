@@ -1,5 +1,6 @@
 ﻿
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using NLua;
 using RectangleVideoEditor.Models;
@@ -11,9 +12,6 @@ namespace RectangleVideoEditor.Scripting;
 /// Executes an effect script and retrieves its declared metadata.
 /// ScriptPack libraries and declared dependencies are available
 /// through the Lua library registrar.
-/// 
-/// A script that returns nil remains compatible, but a script
-/// that returns a metadata table must explicitly declare apiVersion.
 /// </summary>
 public class LuaEffectMetadataReader
 {
@@ -30,6 +28,16 @@ public class LuaEffectMetadataReader
 
         // Create the Skare namespace.
         lua.DoString("skare = {}");
+
+        // Create a unique sentinel used to express explicit nil defaults.
+        lua.DoString("skare.nilValue = {}");
+
+        LuaTable skare = lua.GetTable("skare")
+            ?? throw new InvalidOperationException(
+                "The global 'skare' table could not be created."
+            );
+
+        LuaTable nilValue = (LuaTable)skare["nilValue"];
 
         // Register the ScriptPack library system.
         _ = new LuaLibraryRegistrar(
@@ -54,11 +62,12 @@ public class LuaEffectMetadataReader
             );
         }
 
-        return ReadMetadataTable(metadata);
+        return ReadMetadataTable(metadata, nilValue);
     }
 
     private static EffectScriptMetadata ReadMetadataTable(
-        LuaTable metadata)
+        LuaTable metadata,
+        LuaTable nilValue)
     {
         object? apiVersionValue = metadata["apiVersion"];
 
@@ -89,12 +98,20 @@ public class LuaEffectMetadataReader
             ApiVersion = SupportedApiVersion
         };
 
+        ReadAssetSlots(metadata, result);
+        ReadParameters(metadata, result, nilValue);
+
+        return result;
+    }
+
+    private static void ReadAssetSlots(
+        LuaTable metadata,
+        EffectScriptMetadata result)
+    {
         object? assetSlotsValue = metadata["assetSlots"];
 
         if (assetSlotsValue == null)
-        {
-            return result;
-        }
+            return;
 
         if (assetSlotsValue is not LuaTable assetSlots)
         {
@@ -125,8 +142,6 @@ public class LuaEffectMetadataReader
                 ReadAssetSlot(slot, slotName)
             );
         }
-
-        return result;
     }
 
     private static EffectAssetSlotMetadata ReadAssetSlot(
@@ -169,6 +184,331 @@ public class LuaEffectMetadataReader
             AssetType = assetType,
             Required = required
         };
+    }
+
+    private static void ReadParameters(
+        LuaTable metadata,
+        EffectScriptMetadata result,
+        LuaTable nilValue)
+    {
+        object? parametersValue = metadata["parameters"];
+
+        if (parametersValue == null)
+            return;
+
+        if (parametersValue is not LuaTable parameters)
+        {
+            throw new InvalidOperationException(
+                "Effect metadata field 'parameters' must be a Lua table."
+            );
+        }
+
+        foreach (object key in parameters.Keys)
+        {
+            if (key is not string parameterName ||
+                !LuaIdentifierValidator.IsValid(parameterName))
+            {
+                throw new InvalidOperationException(
+                    "Every parameter must have a valid Lua identifier as its name."
+                );
+            }
+
+            if (parameters[parameterName] is not LuaTable parameter)
+            {
+                throw new InvalidOperationException(
+                    $"Parameter '{parameterName}' must be a Lua table."
+                );
+            }
+
+            result.Parameters.Add(
+                parameterName,
+                ReadParameter(parameter, parameterName, nilValue)
+            );
+        }
+    }
+
+    private static EffectParameterMetadata ReadParameter(
+        LuaTable parameter,
+        string parameterName,
+        LuaTable nilValue)
+    {
+        object? displayNameValue = parameter["displayName"];
+
+        if (displayNameValue is not string displayName ||
+            string.IsNullOrWhiteSpace(displayName))
+        {
+            throw new InvalidOperationException(
+                $"Parameter '{parameterName}' must have a non-empty string 'displayName'."
+            );
+        }
+
+        string description = "No description.";
+
+        if (HasKey(parameter, "description"))
+        {
+            object? descriptionValue = parameter["description"];
+
+            if (descriptionValue is not string suppliedDescription)
+            {
+                throw new InvalidOperationException(
+                    $"Parameter '{parameterName}' must have a string 'description' when specified."
+                );
+            }
+
+            description = suppliedDescription;
+        }
+
+        object? typeValue = parameter["type"];
+
+        if (typeValue is not string typeName)
+        {
+            throw new InvalidOperationException(
+                $"Parameter '{parameterName}' must have a string 'type'."
+            );
+        }
+
+        EffectParameterType type = typeName switch
+        {
+            "initial" => EffectParameterType.Initial,
+            "event" => EffectParameterType.Event,
+            "gradual" => EffectParameterType.Gradual,
+
+            _ => throw new InvalidOperationException(
+                $"Parameter '{parameterName}' has unknown type '{typeName}'."
+            )
+        };
+
+        object? fieldsValue = parameter["fields"];
+
+        if (fieldsValue is not LuaTable fields)
+        {
+            throw new InvalidOperationException(
+                $"Parameter '{parameterName}' must have a 'fields' table."
+            );
+        }
+
+        var result = new EffectParameterMetadata
+        {
+            DisplayName = displayName,
+            Description = description,
+            Type = type
+        };
+
+        int gradualFieldCount = 0;
+
+        foreach (object key in fields.Keys)
+        {
+            if (key is not string fieldName ||
+                !LuaIdentifierValidator.IsValid(fieldName))
+            {
+                throw new InvalidOperationException(
+                    $"Every field of parameter '{parameterName}' " +
+                    "must have a valid Lua identifier as its name."
+                );
+            }
+
+            if (fields[fieldName] is not LuaTable field)
+            {
+                throw new InvalidOperationException(
+                    $"Field '{fieldName}' of parameter '{parameterName}' " +
+                    "must be a Lua table."
+                );
+            }
+
+            bool hasGradual = HasKey(field, "gradual");
+            bool isGradual = false;
+
+            if (hasGradual)
+            {
+                if (type != EffectParameterType.Gradual)
+                {
+                    throw new InvalidOperationException(
+                        $"Field '{fieldName}' of parameter '{parameterName}' " +
+                        "cannot declare 'gradual' because the parameter is not gradual."
+                    );
+                }
+
+                if (field["gradual"] is not bool gradualValue)
+                {
+                    throw new InvalidOperationException(
+                        $"Field '{fieldName}' of parameter '{parameterName}' " +
+                        "must have a boolean 'gradual' value."
+                    );
+                }
+
+                isGradual = gradualValue;
+            }
+
+            if (isGradual)
+                gradualFieldCount++;
+
+            // HasDefault tells whether the script supplied a default, skare.nilValue
+            // being a supplied default while Lua nil isn't.
+            // Checking for DefaultValue == null doesn't differentiate Lua nil from Lua
+            // skare.nilValue, hence this hasDefault variable.
+            //
+            // Use case : C# uses a default 0 value for Gradual parameters with a missing "default"
+            // default field (Lua nil). Meanwhile, setting a Gradual default to skare.nilValue
+            // would be considered invalid.
+            bool hasDefault = HasKey(field, "default");
+            object? defaultValue = null;
+
+            if (hasDefault)
+            {
+                object? luaDefault = field["default"];
+
+                if (ReferenceEquals(luaDefault, nilValue))
+                {
+                    defaultValue = null;
+                }
+                else
+                {
+                    defaultValue = ConvertLuaValue(
+                        luaDefault,
+                        nilValue,
+                        new HashSet<LuaTable>(
+                            ReferenceEqualityComparer.Instance
+                        )
+                    );
+                }
+            }
+            else if (type == EffectParameterType.Gradual && isGradual)
+            {
+                // An omitted default on the gradual field means zero.
+                defaultValue = 0.0;
+            }
+
+            if (type == EffectParameterType.Gradual && isGradual)
+            {
+                if (defaultValue is not null && !IsNumeric(defaultValue))
+                {
+                    throw new InvalidOperationException(
+                        $"The gradual field '{fieldName}' of parameter " +
+                        $"'{parameterName}' must have a numeric default."
+                    );
+                }
+
+                if (hasDefault && defaultValue == null)
+                {
+                    throw new InvalidOperationException(
+                        $"The gradual field '{fieldName}' of parameter " +
+                        $"'{parameterName}' cannot have an explicit nil default."
+                    );
+                }
+            }
+
+            result.Fields.Add(
+                fieldName,
+                new EffectParameterFieldMetadata
+                {
+                    HasDefault = hasDefault,
+                    DefaultValue = defaultValue,
+                    IsGradual = isGradual
+                }
+            );
+        }
+
+        if (result.Fields.Count == 0)
+        {
+            throw new InvalidOperationException(
+                $"Parameter '{parameterName}' must declare at least one field."
+            );
+        }
+
+        if (type == EffectParameterType.Gradual &&
+            gradualFieldCount != 1)
+        {
+            throw new InvalidOperationException(
+                $"Gradual parameter '{parameterName}' must declare " +
+                "exactly one field with 'gradual = true'."
+            );
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Converts Lua values into managed values so they remain usable
+    /// after the metadata reader's Lua environment is disposed.
+    /// Lua tables become dictionaries with their original keys.
+    /// </summary>
+    private static object? ConvertLuaValue(
+        object? value,
+        LuaTable nilValue,
+        HashSet<LuaTable> tablesBeingConverted)
+    {
+        if (value == null || ReferenceEquals(value, nilValue))
+            return null;
+
+        if (value is LuaTable table)
+        {
+            if (!tablesBeingConverted.Add(table))
+            {
+                throw new InvalidOperationException(
+                    "Circular Lua tables cannot be used as parameter defaults."
+                );
+            }
+
+            try
+            {
+                var converted = new Dictionary<object, object?>();
+
+                foreach (object key in table.Keys)
+                {
+                    if (key is LuaTable)
+                    {
+                        throw new InvalidOperationException(
+                            "Lua tables used as parameter defaults cannot " +
+                            "have table keys."
+                        );
+                    }
+
+                    if (key is not string && !IsNumeric(key) && key is not bool)
+                    {
+                        throw new InvalidOperationException(
+                            "A parameter default table contains an unsupported key type."
+                        );
+                    }
+
+                    converted.Add(
+                        key,
+                        ConvertLuaValue(
+                            table[key],
+                            nilValue,
+                            tablesBeingConverted
+                        )
+                    );
+                }
+
+                return converted;
+            }
+            finally
+            {
+                tablesBeingConverted.Remove(table);
+            }
+        }
+
+        if (value is string or bool || IsNumeric(value))
+            return value;
+
+        throw new InvalidOperationException(
+            $"Unsupported Lua value type '{value.GetType().Name}' " +
+            "in a parameter default."
+        );
+    }
+
+    private static bool HasKey(LuaTable table, string key)
+    {
+        foreach (object existingKey in table.Keys)
+        {
+            if (existingKey is string existingName &&
+                existingName == key)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool IsNumeric(object? value)

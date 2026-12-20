@@ -467,7 +467,7 @@ public class LuaFrameGenerator
     // Read the Rotation argument for drawing sprites in Lua scripts.
     // Lua can use any numeric and finite number.
     // The determined value is then converted in degrees like so :
-    // degrees = ((Math.Floor(number) % 4) + 4) % 4
+    // degrees = [ ((Math.Floor(number) % 4) + 4) % 4 ] * 90
     private static int ReadRotation(
         LuaTable table,
         int instructionIndex)
