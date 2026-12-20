@@ -226,6 +226,44 @@ This goes against Lua array convention, and isn't directly compatible with `ipai
 
 ChatGPT suggested that only the aseprite `.frames` array should be zero-based, and that other arrays should still be one-based. It suggested to explicitate this gimmick in the documentation.
 
+---
+
+From "projet C# (53)"
+
+> an Initial ["Initial"-typed parameter of an effect script] field without a declared default is still included in InitialValues, with a C# null value. This represents Lua nil when we eventually pass it to Lua.
+
+Basically, when declaring the following parameter :
+```lua
+color = {
+    displayName = "Color",
+    type = "initial",
+
+    fields = {
+        value = {
+            default = 3
+        },
+
+        visible = {}
+    }
+}
+```
+The C# initial values would ressemble :
+```C#
+new EffectParameterInstance
+{
+    InitialValues = new Dictionary<string, object?>
+    {
+        ["value"] = 3.0,
+        ["visible"] = null
+    }
+};
+```
+When passed to Lua, this `null` becomes `nil`.
+So, while the `"visible"` entry would exist in C#, there'll be no trace of it in the resulting Lua table.
+
+This was done on purpose ; while Lua can't know if the initial value was either `null` or missing, I found this less of a drawback than translating this `null` into Lua `skare.nilValue`, which would incrase the complexity on the Lua side.
+
+
 # Feelings
 
 - (2026.12.12) I don't think rewriting ChatGPT code by hand is that useful, since it doesn't seem to help much at improving my ability to generate code myself.

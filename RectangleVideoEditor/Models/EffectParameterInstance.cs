@@ -4,54 +4,60 @@ using System.Collections.Generic;
 namespace RectangleVideoEditor.Models;
 
 /// <summary>
-/// Stores the values and keyframes of one parameter
-/// belonging to a particular timeline effect instance.
+/// Stores the parameter data belonging to one particular effect instance.
+/// This is separate from the parameter definition in effect metadata.
 /// </summary>
 public class EffectParameterInstance
 {
     /// <summary>
-    /// The values of an Initial parameter.
-    /// Unused for Event and Gradual parameters.
+    /// Values for an Initial parameter.
+    /// The dictionary key is the field identifier declared in metadata.
+    ///
+    /// Event and Gradual parameters use their keyframes instead.
     /// </summary>
-    public Dictionary<string, object?> InitialState { get; set; } = new();
+    public Dictionary<string, object?> InitialValues { get; set; } = new();
 
     /// <summary>
-    /// The keyframes of an Event or Gradual parameter.
-    /// Unused for Initial parameters.
+    /// Keyframes belonging to an Event or Gradual parameter.
+    /// Frame numbers are relative to the start of the parent effect.
     /// </summary>
-    public List<EffectParameterKeyframe> Keyframes { get; set; } = new();
+    public List<EffectParameterKeyFrame> KeyFrames { get; set; } = new();
 }
 
 /// <summary>
-/// Stores the state of a parameter at a particular effect-local frame.
+/// Stores one keyframe belonging to an Event or Gradual parameter.
 /// </summary>
-public class EffectParameterKeyframe
+public class EffectParameterKeyFrame
 {
     /// <summary>
-    /// Frame position relative to the beginning of the effect.
+    /// Frame number relative to the start of the parent effect.
     /// </summary>
     public int Frame { get; set; }
 
     /// <summary>
-    /// The complete parameter state at this keyframe.
+    /// Complete parameter state at this keyframe.
+    /// The dictionary key is a field identifier declared in metadata.
     /// </summary>
     public Dictionary<string, object?> State { get; set; } = new();
 
     /// <summary>
-    /// Interpolation used between this keyframe and the next one.
+    /// Determines how the gradual field transitions from this keyframe
+    /// to the next keyframe.
+    ///
     /// Event parameters always use Hold.
     /// </summary>
-    public EffectParameterInterpolation Interpolation { get; set; }
+    public EffectInterpolationMode Interpolation { get; set; } =
+        EffectInterpolationMode.Hold;
 }
 
 /// <summary>
 /// Interpolation modes supported by Gradual parameters.
 /// </summary>
-public enum EffectParameterInterpolation
+public enum EffectInterpolationMode
 {
     Hold,
     Linear,
     EaseIn,
     EaseOut,
-    EaseInAndOut
+    EaseInOut
 }
