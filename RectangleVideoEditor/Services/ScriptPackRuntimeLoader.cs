@@ -24,11 +24,10 @@ public class ScriptPackRuntimeLoader
         // Preserve errors already reported during dependency resolution.
         result.Errors.AddRange(resolution.Errors);
 
-        // First pass: load each pack's own contents.
-        var loadedPacks =
-            new Dictionary<ResolvedScriptPack,
-                (LoadedScriptPackLibraries Libraries,
-                 LoadedScriptPackEffects Effects)>();
+
+        // First pass: load the libraries of every valid ScriptPack.
+        var loadedLibraries =
+            new Dictionary<ResolvedScriptPack, LoadedScriptPackLibraries>();
 
         foreach (ResolvedScriptPack pack in resolution.Packs)
         {
@@ -47,12 +46,7 @@ public class ScriptPackRuntimeLoader
             LoadedScriptPackLibraries libraries =
                 _libraryLoader.Load(pack);
 
-            LoadedScriptPackEffects effects =
-                _effectLoader.Load(
-                    pack,
-                    libraries,
-                    _ => null
-                );
+            loadedLibraries.Add(pack, libraries);
 
             if (!libraries.IsValid)
             {
@@ -63,6 +57,35 @@ public class ScriptPackRuntimeLoader
                     );
                 }
             }
+        }
+
+        // Second pass: load effects using the complete library collection.
+        var loadedPacks =
+            new Dictionary<ResolvedScriptPack,
+                (LoadedScriptPackLibraries Libraries,
+                 LoadedScriptPackEffects Effects)>();
+
+        foreach (var entry in loadedLibraries)
+        {
+            ResolvedScriptPack pack = entry.Key;
+            LoadedScriptPackLibraries libraries = entry.Value;
+
+            // Effects cannot be loaded if their own pack's libraries are invalid.
+            if (!libraries.IsValid)
+                continue;
+
+            LoadedScriptPackEffects effects =
+                _effectLoader.Load(
+                    pack,
+                    libraries,
+                    resolvedDependency =>
+                        loadedLibraries.TryGetValue(
+                            resolvedDependency,
+                            out LoadedScriptPackLibraries? dependencyLibraries
+                        )
+                            ? dependencyLibraries
+                            : null
+                );
 
             if (!effects.IsValid)
             {
@@ -74,11 +97,12 @@ public class ScriptPackRuntimeLoader
                 }
             }
 
-            if (libraries.IsValid && effects.IsValid)
+            if (effects.IsValid)
             {
                 loadedPacks.Add(pack, (libraries, effects));
             }
         }
+
 
         // Second pass: determine which packs are runtime-usable.
         var runtimeUsablePacks =
