@@ -17,6 +17,10 @@ Then, I could store effect script metadata within a Lua multi-line comment in th
 > However, such custom IDE would be more of a QoL feature that I don't currently find prioritary (especially if we adjust how scripts work in the future).
 Thus, for now, I'd opt for giving the metadata-extraction process access to the ScriptPack library-loading system, and keep in mind that we might change this later.
 
+Effect metadata is currently retrieved by having the effect script return a Lua table ; thing is, this requires running the script, which might contain `skare.require()` calls.
+Since we kept that approach for now, we decided to modify the program so dependencies are loaded during metadata retrieval (and then loaded later again for script execution), so no error arises from `skare.require()`.
+We can eventually simplify back this system once we switch to Lua-comment-based metadata.
+
 ---
 
 
