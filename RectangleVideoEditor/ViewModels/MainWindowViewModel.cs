@@ -1,6 +1,8 @@
 ﻿
 using System;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using Avalonia.Remote.Protocol.Designer;
 using RectangleVideoEditor.Models;
 using RectangleVideoEditor.Preview;
@@ -12,8 +14,10 @@ namespace RectangleVideoEditor.ViewModels;
 /// <summary>
 /// Holds the data needed by the main application window.
 /// </summary>
-public class MainWindowViewModel
+public class MainWindowViewModel : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     public Project Project { get; }
 
     // All the tracks in the project.
@@ -33,7 +37,28 @@ public class MainWindowViewModel
     // All effect scripts available from loaded ScriptPacks.
     public ObservableCollection<LoadedEffectScript> AvailableEffects { get; } = new();
 
-    public TimelineEffectViewModel? SelectedEffect { get; private set; }
+    private TimelineEffectViewModel? _selectedEffect;
+
+    public bool HasSelectedEffect => SelectedEffect != null;
+
+    public bool HasNoSelectedEffect => SelectedEffect == null;
+
+    public TimelineEffectViewModel? SelectedEffect
+    {
+        get => _selectedEffect;
+
+        private set
+        {
+            if (_selectedEffect == value)
+                return;
+
+            _selectedEffect = value;
+
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasSelectedEffect));
+            OnPropertyChanged(nameof(HasNoSelectedEffect));
+        }
+    }
 
     // The primary selected track.
     public TimelineTrackViewModel? PrimarySelectedTrack { get; set; }
@@ -368,6 +393,26 @@ public class MainWindowViewModel
         SelectedEffect.IsSelected = true;
     }
 
+    public void DeleteSelectedEffect()
+    {
+        if (SelectedEffect == null)
+            return;
+
+        TimelineEffectViewModel effectToDelete = SelectedEffect;
+
+        // Remove the effect from the timeline track.
+        foreach (TimelineTrackViewModel track in TimelineTracks)
+        {
+            track.Effects.Remove(effectToDelete);
+        }
+
+        // Remove the effect from the project data.
+        Project.TimelineEffects.Remove(effectToDelete.Effect);
+
+        // Clear the selection.
+        SelectedEffect = null;
+    }
+
     public MainWindowViewModel()
     {
         // Temporarily generate the test frame.
@@ -403,4 +448,14 @@ public class MainWindowViewModel
 
         PreviewFrame = result.Frame;
     }
+
+    private void OnPropertyChanged(
+    [CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(
+            this,
+            new PropertyChangedEventArgs(propertyName)
+        );
+    }
+
 }

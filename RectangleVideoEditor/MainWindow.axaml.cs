@@ -288,6 +288,32 @@ public partial class MainWindow : Window
         viewModel.SelectEffect(effect);
     }
 
+    private void DeleteSelectedEffect_Click(
+    object? sender,
+    RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        viewModel.DeleteSelectedEffect();
+    }
+
+    private void MainWindow_KeyDown(
+    object? sender,
+    KeyEventArgs e)
+    {
+        if (e.Key == Key.Delete &&
+            e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            if (DataContext is not MainWindowViewModel viewModel)
+                return;
+
+            viewModel.DeleteSelectedEffect();
+
+            e.Handled = true;
+        }
+    }
+
     public MainWindow()
     {
         InitializeComponent();

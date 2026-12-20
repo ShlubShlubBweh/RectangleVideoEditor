@@ -9,7 +9,8 @@
         x:CompileBindings="False"
         Title="RectangleVideoEditor"
         Width="900"
-        Height="650">
+        Height="650"
+        KeyDown="MainWindow_KeyDown">
     <!-- Consider introducing compiled bindings later on (x:CompileBindings is currently false) -->
 
     <Grid Background="{StaticResource HeaderBackgroundBrush}">
@@ -93,116 +94,199 @@
                     Background="{StaticResource PanelBackgroundBrush}"
                     Padding="12">
 
-                <StackPanel Spacing="12">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
 
-                    <TextBlock Text="Project properties"
-                               Foreground="White"
-                               FontSize="16"
-                               FontWeight="Bold"/>
+                    <StackPanel Spacing="12">
 
-                    <!-- Video resolution -->
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="Width"
-                                   Foreground="{StaticResource SecondaryTextBrush}"/>
-                        <TextBlock Text="{Binding Project.Width}"
-                                   Foreground="White"/>
-                    </StackPanel>
+                        <TextBlock Text="Project properties"
+                                   Foreground="White"
+                                   FontSize="16"
+                                   FontWeight="Bold"/>
 
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="Height"
-                                   Foreground="{StaticResource SecondaryTextBrush}"/>
-                        <TextBlock Text="{Binding Project.Height}"
-                                   Foreground="White"/>
-                    </StackPanel>
+                        <!-- Video resolution -->
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Width"
+                                       Foreground="{StaticResource SecondaryTextBrush}"/>
+                            <TextBlock Text="{Binding Project.Width}"
+                                       Foreground="White"/>
+                        </StackPanel>
 
-                    <!-- Frame rate -->
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="Frame rate"
-                                   Foreground="{StaticResource SecondaryTextBrush}"/>
-                        <TextBlock Text="{Binding Project.FramesPerSecond}"
-                                   Foreground="White"/>
-                    </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Height"
+                                       Foreground="{StaticResource SecondaryTextBrush}"/>
+                            <TextBlock Text="{Binding Project.Height}"
+                                       Foreground="White"/>
+                        </StackPanel>
 
-                    <Separator />
+                        <!-- Frame rate -->
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Frame rate"
+                                       Foreground="{StaticResource SecondaryTextBrush}"/>
+                            <TextBlock Text="{Binding Project.FramesPerSecond}"
+                                       Foreground="White"/>
+                        </StackPanel>
 
-                    <!-- Audio assets list -->
-                    <TextBlock
-                        Text="Audio assets"
-                        FontWeight="Bold"
-                        Margin="0,12,0,4" />
+                        <Separator />
 
-                    <ItemsControl ItemsSource="{Binding Project.AudioAssets}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="models:AudioAsset">
-                                <StackPanel Orientation="Horizontal"
-                                            Spacing="8"
-                                            Margin="0,2">
+                        <!-- Audio assets list -->
+                        <TextBlock
+                            Text="Audio assets"
+                            FontWeight="Bold"
+                            Margin="0,12,0,4" />
 
-                                    <TextBlock
-                                        Text="{Binding DisplayName}"
-                                        VerticalAlignment="Center" />
+                        <ItemsControl ItemsSource="{Binding Project.AudioAssets}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:AudioAsset">
+                                    <StackPanel Orientation="Horizontal"
+                                                Spacing="8"
+                                                Margin="0,2">
 
-                                    <Button
-                                        Content="Add"
-                                        Padding="8,2"
-                                        Click="AddAudioAssetToTimeline_Click" />
+                                        <TextBlock
+                                            Text="{Binding DisplayName}"
+                                            VerticalAlignment="Center" />
 
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                                        <Button
+                                            Content="Add"
+                                            Padding="8,2"
+                                            Click="AddAudioAssetToTimeline_Click" />
+
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     
-                    <Separator />
+                        <Separator />
 
-                    <!-- Animation assets list -->
-                    <TextBlock
-                        Text="Animation assets"
-                        FontWeight="Bold"
-                        Margin="0,12,0,4" />
+                        <!-- Animation assets list -->
+                        <TextBlock
+                            Text="Animation assets"
+                            FontWeight="Bold"
+                            Margin="0,12,0,4" />
 
-                    <ItemsControl ItemsSource="{Binding AnimationAssets}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="models:AnimationAsset">
+                        <ItemsControl ItemsSource="{Binding AnimationAssets}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:AnimationAsset">
+                                    <TextBlock
+                                        Text="{Binding Name}"
+                                        Margin="0,2" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Separator />
+
+                        <!-- Available effects list -->
+                        <TextBlock
+                            Text="Available effects"
+                            FontWeight="Bold"
+                            Margin="0,12,0,4" />
+
+                        <ItemsControl ItemsSource="{Binding AvailableEffects}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:LoadedEffectScript">
+                                    <StackPanel Margin="0,2" Spacing="2">
+
+                                        <TextBlock
+                                            Text="{Binding Pack.Metadata.Name}"
+                                            FontWeight="Bold" />
+
+                                        <TextBlock
+                                            Text="{Binding RelativePath}"
+                                            FontSize="11" />
+
+                                        <Button
+                                            Content="Add"
+                                            HorizontalAlignment="Left"
+                                            Padding="8,2"
+                                            Click="AddEffectToTimeline_Click" />
+
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Separator />
+
+                        <!-- Selected effect properties -->
+                        <TextBlock
+                            Text="Selected effect"
+                            FontWeight="Bold"
+                            Margin="0,12,0,4" />
+
+                        <StackPanel Spacing="6"
+                            IsVisible="{Binding HasSelectedEffect}">
+
+                            <!-- Effect name -->
+                            <TextBlock
+                                Text="{Binding SelectedEffect.DisplayName}"
+                                Foreground="{StaticResource PrimaryTextBrush}"
+                                FontWeight="Bold" />
+
+                            <!-- ScriptPack version -->
+                            <StackPanel Spacing="2">
                                 <TextBlock
-                                    Text="{Binding Name}"
-                                    Margin="0,2" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                                    Text="ScriptPack version"
+                                    Foreground="{StaticResource SecondaryTextBrush}" />
 
-                    <Separator />
+                                <TextBlock
+                                    Text="{Binding SelectedEffect.PackVersion}"
+                                    Foreground="{StaticResource PrimaryTextBrush}" />
+                            </StackPanel>
 
-                    <!-- Available effects list -->
-                    <TextBlock
-                        Text="Available effects"
-                        FontWeight="Bold"
-                        Margin="0,12,0,4" />
+                            <!-- Effect script path -->
+                            <StackPanel Spacing="2">
+                                <TextBlock
+                                    Text="Effect script"
+                                    Foreground="{StaticResource SecondaryTextBrush}" />
 
-                    <ItemsControl ItemsSource="{Binding AvailableEffects}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="models:LoadedEffectScript">
-                                <StackPanel Margin="0,2" Spacing="2">
+                                <TextBlock
+                                    Text="{Binding SelectedEffect.EffectScriptPath}"
+                                    Foreground="{StaticResource PrimaryTextBrush}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
 
-                                    <TextBlock
-                                        Text="{Binding Pack.Metadata.Name}"
-                                        FontWeight="Bold" />
+                            <!-- Starting frame -->
+                            <StackPanel Spacing="2">
+                                <TextBlock
+                                    Text="Start frame"
+                                    Foreground="{StaticResource SecondaryTextBrush}" />
 
-                                    <TextBlock
-                                        Text="{Binding RelativePath}"
-                                        FontSize="11" />
+                                <NumericUpDown
+                                    Value="{Binding SelectedEffect.StartFrame, Mode=TwoWay}"
+                                    Minimum="0"
+                                    Increment="1"
+                                    FormatString="0" />
+                            </StackPanel>
 
-                                    <Button
-                                        Content="Add"
-                                        HorizontalAlignment="Left"
-                                        Padding="8,2"
-                                        Click="AddEffectToTimeline_Click" />
+                            <!-- Duration -->
+                            <StackPanel Spacing="2">
+                                <TextBlock
+                                    Text="Duration (frames)"
+                                    Foreground="{StaticResource SecondaryTextBrush}" />
 
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                                <NumericUpDown
+                                    Value="{Binding SelectedEffect.DurationFrames, Mode=TwoWay}"
+                                    Minimum="1"
+                                    Increment="1"
+                                    FormatString="0" />
+                            </StackPanel>
 
-                </StackPanel>
+                            <Button
+                                Content="Delete effect"
+                                Click="DeleteSelectedEffect_Click"
+                                HorizontalAlignment="Left"
+                                Margin="0,8,0,0" />
+
+                        </StackPanel>
+
+                        <TextBlock
+                            Text="No effect selected."
+                            IsVisible="{Binding HasNoSelectedEffect}"
+                            Foreground="{StaticResource SecondaryTextBrush}"
+                            Margin="0,4,0,4" />
+
+                    </StackPanel>
+                </ScrollViewer>
 
             </Border>
 
