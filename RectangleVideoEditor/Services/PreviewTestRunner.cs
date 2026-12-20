@@ -281,6 +281,18 @@ public sealed class PreviewTestRunner
 
         project.Tracks.Add(videoTrack);
 
+        // Create an instance of every parameter declared by the effect.
+        var parameterInstances =
+            new Dictionary<string, EffectParameterInstance>();
+
+        foreach (var parameter in selectedEffect.Metadata.Parameters)
+        {
+            parameterInstances.Add(
+                parameter.Key,
+                EffectParameterInstanceFactory.Create(parameter.Value)
+            );
+        }
+
         // Create a test timeline instance.
         project.TimelineEffects.Add(new TimelineEffect
         {
@@ -297,7 +309,9 @@ public sealed class PreviewTestRunner
             TrackId = videoTrack.Id,
 
             StartFrame = 0,
-            DurationFrames = 60
+            DurationFrames = 60,
+
+            ParameterInstances = parameterInstances
         });
 
         Debug.WriteLine(
