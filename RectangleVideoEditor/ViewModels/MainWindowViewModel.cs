@@ -21,6 +21,8 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
     public Project Project { get; }
 
+    private readonly PreviewTestRunner _previewTestRunner = new();
+
     // All the tracks in the project.
     public ObservableCollection<TimelineTrackViewModel> TimelineTracks { get; } = new();
 
@@ -64,12 +66,14 @@ public class MainWindowViewModel : INotifyPropertyChanged
     // The primary selected track.
     public TimelineTrackViewModel? PrimarySelectedTrack { get; set; }
 
-    public ProcessedFrame PreviewFrame { get; }
+    public ProcessedFrame PreviewFrame { get; private set; }
 
     /// <summary>
     /// Controls the visual transformation of the video preview.
     /// </summary>
     public PreviewTransform PreviewTransform { get; } = new();
+
+    private readonly ScriptPackRuntimeCatalog _runtimeCatalog;
 
     public void AddVideoTrack()
     {
@@ -429,13 +433,24 @@ public class MainWindowViewModel : INotifyPropertyChanged
         SelectedEffect = null;
     }
 
+    public void RefreshPreview()
+    {
+        PreviewFrame = _previewTestRunner.GeneratePreviewFrame(
+            Project,
+            _runtimeCatalog
+        );
+
+        OnPropertyChanged(nameof(PreviewFrame));
+    }
+
     public MainWindowViewModel()
     {
         // Temporarily generate the test frame.
-        var previewTestRunner = new PreviewTestRunner();
-        var result = previewTestRunner.CreateTestFrame();
+        var result = _previewTestRunner.CreateTestFrame();
 
         Project = result.Project;
+        _runtimeCatalog = result.RuntimeCatalog;
+
         LoadAvailableEffects();
 
         // Create a ViewModel for each track already in the project.
@@ -473,5 +488,4 @@ public class MainWindowViewModel : INotifyPropertyChanged
             new PropertyChangedEventArgs(propertyName)
         );
     }
-
 }
