@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using RectangleVideoEditor.Models;
 using RectangleVideoEditor.Scripting;
+using RectangleVideoEditor.Services;
 
 namespace RectangleVideoEditor.Processing;
 
@@ -99,6 +100,42 @@ public class TimelineFrameGenerator
                 double elapsedSeconds =
                     (frameNumber - timelineEffect.StartFrame) /
                     (double)project.FramesPerSecond;
+                
+                // Calculate the frame number relative to the start of this effect.
+                int effectFrame = frameNumber - timelineEffect.StartFrame;
+
+                // Evaluate every parameter declared by this effect.
+                var evaluatedParameters =
+                    new Dictionary<string, EvaluatedEffectParameter>();
+
+                foreach (var parameter in effectScript.Metadata.Parameters)
+                {
+                    string parameterName = parameter.Key;
+                    EffectParameterMetadata parameterMetadata = parameter.Value;
+
+                    if (!timelineEffect.ParameterInstances.TryGetValue(
+                        parameterName,
+                        out EffectParameterInstance? parameterInstance))
+                    {
+                        throw new InvalidOperationException(
+                            $"Timeline effect {timelineEffect.Id} has no instance "
+                            + $"for parameter '{parameterName}'."
+                        );
+                    }
+
+                    EvaluatedEffectParameter evaluatedParameter =
+                        EffectParameterEvaluator.Evaluate(
+                            parameterMetadata,
+                            parameterInstance,
+                            effectFrame,
+                            project.FramesPerSecond
+                        );
+
+                    evaluatedParameters.Add(
+                        parameterName,
+                        evaluatedParameter
+                    );
+                }
 
                 // Resolve the assets assigned to this timeline effect.
                 var assignedAssets = new Dictionary<string, SpriteAsset>();
@@ -200,7 +237,7 @@ public class TimelineFrameGenerator
                     elapsedSeconds,
                     currentPackRuntime.Libraries,
                     _runtimeCatalog,
-                    timelineEffect.Parameters,
+                    evaluatedParameters,
                     assignedAssets
                 );
 

@@ -40,6 +40,10 @@ Might update that, but ask ChatGPT first whether it would be worth.
 
 For effect parameters (Event / Gradual), thinking of passing the whole timeline data instead of just the time since the previous keyframe.
 
+---
+
+Screen clear using a single screen-wide rectangle
+
 # Remarks
 
 (2026.12.10) Some rendered rectangles would appear +- 1 pixel too wide. This was due to Windows screen scaling being at 125%. Rectangles will appear pixel-perfect by setting Windows screen scaling to 100%.
@@ -262,6 +266,12 @@ When passed to Lua, this `null` becomes `nil`.
 So, while the `"visible"` entry would exist in C#, there'll be no trace of it in the resulting Lua table.
 
 This was done on purpose ; while Lua can't know if the initial value was either `null` or missing, I found this less of a drawback than translating this `null` into Lua `skare.nilValue`, which would incrase the complexity on the Lua side.
+
+---
+
+
+About effect parameters, as hardcoded in `/Scripting/LuaFrameGenerator.cs`, keyframe interpolation methods are passed to Lua under the following names :
+`"hold"`, `"linear"`, `"easeIn"`, `"easeOut"`, and `"easeInOut"`.
 
 
 # Feelings

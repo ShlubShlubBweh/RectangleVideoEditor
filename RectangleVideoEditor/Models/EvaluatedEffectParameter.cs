@@ -19,4 +19,10 @@ public class EvaluatedEffectParameter
     /// Initial parameters always have a null value.
     /// </summary>
     public double? TimeSinceKeyframeSeconds { get; set; }
+
+    /// <summary>
+    /// The complete authored keyframe sequence for this parameter.
+    /// Initial parameters have an empty keyframe list.
+    /// </summary>
+    public List<EffectParameterKeyFrame> KeyFrames { get; set; } = new();
 }
