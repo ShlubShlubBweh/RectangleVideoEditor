@@ -651,7 +651,7 @@
         <!-- Playback controls -->
         <Border Grid.Row="4"
                 Background="{StaticResource PlaybackBackgroundBrush}">
-            <Grid ColumnDefinitions="Auto,*">
+            <Grid ColumnDefinitions="Auto,Auto,*">
                 <Button Grid.Column="0"
                         Content="Fit"
                         Margin="8"
@@ -659,7 +659,12 @@
                         Classes.stateful="True"
                         Classes.active="{Binding PreviewTransform.IsFitEnabled}"/>
 
-                <TextBlock Grid.Column="1"
+                <Button Grid.Column="1"
+                        Content="Refresh preview"
+                        Margin="8"
+                        Click="RefreshPreview_Click"/>
+
+                <TextBlock Grid.Column="2"
                            Text="Playback controls"
                            Foreground="White"
                            HorizontalAlignment="Center"

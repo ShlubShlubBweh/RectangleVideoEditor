@@ -131,6 +131,25 @@ public partial class MainWindow : Window
         viewModel.AddAudioClipToAppropriateTrack(audioAsset);
     }
 
+    // Called when clicking the button to refresh the video preview.
+    private void RefreshPreview_Click(
+        object? sender,
+        RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        // Generate a new preview frame.
+        viewModel.RefreshPreview();
+
+        // Render the new frame.
+        _frameRenderer.Render(
+            VideoCanvas,
+            viewModel.PreviewFrame,
+            viewModel.Project
+        );
+    }
+
     // Called when clicking the button to set Fit mode to On.
     private void FitPreview_Click(
     object? sender,

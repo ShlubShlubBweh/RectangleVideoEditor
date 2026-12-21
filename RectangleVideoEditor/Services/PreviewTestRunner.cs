@@ -21,8 +21,11 @@ public sealed class PreviewTestRunner
     private readonly SpriteAssetImporter _spriteAssetImporter = new();
     private readonly AnimationAssetImporter _animationAssetImporter = new();
 
-    public (Project Project, ProcessedFrame Frame) CreateTestFrame(
-        int testFrameNumber = 6)
+    public (
+        Project Project,
+        ProcessedFrame Frame,
+        ScriptPackRuntimeCatalog RuntimeCatalog
+    ) CreateTestFrame(int testFrameNumber = 6)
     {
 
         // Initialize the temporary project.
@@ -100,40 +103,50 @@ public sealed class PreviewTestRunner
             testFrameNumber
         );
 
-        // Add a background rectangle.
-        sourceFrame.Commands.Add(new RectangleData
-        {
-            X = 40,
-            Y = 40,
-            Width = 12,
-            Height = 12,
-            ColorIndex = 1
-        });
-
-        // Add the test sprite on top of everything else.
-        sourceFrame.Commands.Add(new SpriteData
-        {
-            AssetId = project.SpriteAssets[0].Id,
-
-            X = 44,
-            Y = 44,
-
-            SourceX = 0,
-            SourceY = 0,
-
-            Width = 32,
-            Height = 32,
-
-            AlphaThreshold = 128
-        });
-
         // Process the generated frame.
         var processedFrame = _processor.Process(
             sourceFrame,
             project
         );
 
-        return (project, processedFrame);
+        return (project, processedFrame, runtimeCatalog);
+    }
+
+    public ProcessedFrame GeneratePreviewFrame(
+        Project project,
+        ScriptPackRuntimeCatalog runtimeCatalog,
+        int frameNumber = 6)
+    {
+        // Validate the current project.
+        var errors = _validator.Validate(project);
+
+        if (errors.Count > 0)
+        {
+            foreach (var error in errors)
+            {
+                Debug.WriteLine(error);
+            }
+
+            throw new InvalidOperationException(
+                "The project contains validation errors."
+            );
+        }
+
+        // Generate a frame using the current project and its timeline.
+        var timelineFrameGenerator = new TimelineFrameGenerator(
+            runtimeCatalog
+        );
+
+        FrameData sourceFrame = timelineFrameGenerator.GenerateFrame(
+            project,
+            frameNumber
+        );
+
+        // Process the generated frame.
+        return _processor.Process(
+            sourceFrame,
+            project
+        );
     }
 
     private static ScriptPackRuntimeCatalog
