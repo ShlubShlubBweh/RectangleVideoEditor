@@ -31,13 +31,15 @@ public class LuaFrameGenerator
         double elapsedSeconds,
         LoadedScriptPackLibraries currentPackLibraries,
         ScriptPackRuntimeCatalog runtimeCatalog,
-        IReadOnlyDictionary<string, EvaluatedEffectParameter>? parameters = null,
-        IReadOnlyDictionary<string, SpriteAsset>? assets = null)
+        IReadOnlyDictionary<string, EvaluatedEffectParameter>? parameters,
+        IReadOnlyDictionary<string, SpriteAsset>? assets,
+        EffectDrawContext context)
     {
 
         ArgumentNullException.ThrowIfNull(script);
         ArgumentNullException.ThrowIfNull(currentPackLibraries);
         ArgumentNullException.ThrowIfNull(runtimeCatalog);
+        ArgumentNullException.ThrowIfNull(context);
 
         if (!double.IsFinite(elapsedSeconds) || elapsedSeconds < 0)
             throw new ArgumentOutOfRangeException(nameof(elapsedSeconds));
@@ -194,6 +196,15 @@ public class LuaFrameGenerator
             }
         }
 
+        // Create a Lua table containing project and timeline information.
+        LuaTable luaContext = CreateLuaTable(lua);
+
+        luaContext["fps"] = context.Fps;
+        luaContext["canvasWidth"] = context.CanvasWidth;
+        luaContext["canvasHeight"] = context.CanvasHeight;
+        luaContext["currentFrame"] = context.CurrentFrame;
+        luaContext["effectFrame"] = context.EffectFrame;
+
         // Execute the Lua script.
         lua.DoString(script);
 
@@ -203,7 +214,7 @@ public class LuaFrameGenerator
         if (drawFunction == null)
         {
             throw new InvalidOperationException(
-                "Lua script must define a skare.draw(elapsedSeconds, parameters) function."
+                "Lua script must define a skare.draw(elapsedSeconds, parameters, assets, context) function."
             );
         }
 
@@ -211,7 +222,8 @@ public class LuaFrameGenerator
         object[] results = drawFunction.Call(
             elapsedSeconds,
             luaParameters,
-            luaAssets
+            luaAssets,
+            luaContext
         );
 
         if (results.Length != 1 || results[0] is not LuaTable rectangleTable)

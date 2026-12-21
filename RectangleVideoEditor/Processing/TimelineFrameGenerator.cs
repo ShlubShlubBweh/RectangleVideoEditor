@@ -104,6 +104,16 @@ public class TimelineFrameGenerator
                 // Calculate the frame number relative to the start of this effect.
                 int effectFrame = frameNumber - timelineEffect.StartFrame;
 
+                // Gather project and timeline information for the effect script.
+                var context = new EffectDrawContext
+                {
+                    Fps = project.FramesPerSecond,
+                    CanvasWidth = project.Width,
+                    CanvasHeight = project.Height,
+                    CurrentFrame = frameNumber,
+                    EffectFrame = effectFrame
+                };
+
                 // Evaluate every parameter declared by this effect.
                 var evaluatedParameters =
                     new Dictionary<string, EvaluatedEffectParameter>();
@@ -238,7 +248,8 @@ public class TimelineFrameGenerator
                     currentPackRuntime.Libraries,
                     _runtimeCatalog,
                     evaluatedParameters,
-                    assignedAssets
+                    assignedAssets,
+                    context
                 );
 
                 generatedFrames.Add(generatedFrame);

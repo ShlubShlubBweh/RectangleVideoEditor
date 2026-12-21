@@ -1,4 +1,6 @@
 ﻿
+using System;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using RectangleVideoEditor.Models;
@@ -13,6 +15,12 @@ public class TimelineEffectViewModel : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public TimelineEffect Effect { get; }
+
+    public EffectScriptMetadata Metadata { get; }
+
+    // Used to list a dictionnary to Avalonia so it knows exactly the type of each entry.
+    public ObservableCollection<EffectParameterViewModel> Parameters
+        { get; } = new();
 
     public string DisplayName { get; }
 
@@ -80,11 +88,33 @@ public class TimelineEffectViewModel : INotifyPropertyChanged
     public TimelineEffectViewModel(
         TimelineEffect effect,
         string displayName,
-        int framesPerSecond)
+        int framesPerSecond,
+        EffectScriptMetadata metadata)
     {
         Effect = effect;
         DisplayName = displayName;
         _framesPerSecond = framesPerSecond;
+        Metadata = metadata;
+
+        foreach (var parameter in Metadata.Parameters)
+        {
+            if (!effect.ParameterInstances.TryGetValue(
+                parameter.Key,
+                out EffectParameterInstance? instance))
+            {
+                throw new InvalidOperationException(
+                    $"Missing instance for effect parameter '{parameter.Key}'."
+                );
+            }
+
+            Parameters.Add(
+                new EffectParameterViewModel(
+                    parameter.Key,
+                    parameter.Value,
+                    instance
+                )
+            );
+        }
     }
 
     private void OnPropertyChanged(
