@@ -80,7 +80,7 @@ public class TimelineFrameGenerator
 
                 // Find the effect script inside that ScriptPack.
                 LoadedEffectScript? effectScript =
-                    currentPackRuntime.Effects.Effects.Find(effect =>
+                    currentPackRuntime.EffectCatalog.Effects.Find(effect =>
                         string.Equals(
                             effect.RelativePath,
                             timelineEffect.EffectScriptPath,

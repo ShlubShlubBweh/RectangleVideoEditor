@@ -21,7 +21,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
     public Project Project { get; }
 
-    private readonly PreviewTestRunner _previewTestRunner = new();
+    private readonly PreviewService _previewTestRunner = new();
 
     // All the tracks in the project.
     public ObservableCollection<TimelineTrackViewModel> TimelineTracks { get; } = new();
@@ -201,47 +201,11 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
     private void LoadAvailableEffects()
     {
-        if (Project.Paths == null)
-            return;
-
-        // Discover installed ScriptPacks.
-        var discoveryService = new ScriptPackDiscoveryService();
-
-        ScriptPackDiscoveryResult discoveryResult =
-            discoveryService.Discover(Project.Paths);
-
-        // Resolve ScriptPack dependencies.
-        var dependencyResolver = new ScriptPackDependencyResolver();
-
-        ScriptPackResolutionResult resolution =
-            dependencyResolver.Resolve(discoveryResult);
-
-        // Load the ScriptPacks that are usable at runtime.
-        var runtimeLoader = new ScriptPackRuntimeLoader();
-
-        ScriptPackRuntimeLoadResult runtimeResult =
-            runtimeLoader.Load(resolution);
-
         // Collect the effects from successfully loaded ScriptPacks.
-        foreach (ResolvedScriptPack resolvedPack in resolution.Packs)
+        foreach (LoadedScriptPackRuntime runtime in
+            _runtimeCatalog.Packs)
         {
-            ScriptPackMetadata? metadata = resolvedPack.Metadata;
-
-            if (metadata == null)
-                continue;
-
-            if (!runtimeResult.Catalog.TryGetPack(
-                metadata.Id,
-                metadata.Version,
-                out LoadedScriptPackRuntime? runtime))
-            {
-                continue;
-            }
-
-            if (runtime == null)
-                continue;
-
-            foreach (LoadedEffectScript effect in runtime.Effects.Effects)
+            foreach (LoadedEffectScript effect in runtime.EffectCatalog.Effects)
             {
                 AvailableEffects.Add(effect);
             }
@@ -446,7 +410,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
     public MainWindowViewModel()
     {
         // Temporarily generate the test frame.
-        var result = _previewTestRunner.CreateTestFrame();
+        var result = _previewTestRunner.CreateInitialPreview();
 
         Project = result.Project;
         _runtimeCatalog = result.RuntimeCatalog;

@@ -13,7 +13,7 @@ public class LoadedScriptPackRuntime
 
     public LoadedScriptPackLibraries Libraries { get; }
 
-    public LoadedScriptPackEffects Effects { get; }
+    public LoadedScriptPackEffects EffectCatalog { get; }
 
     public LoadedScriptPackRuntime(
         ResolvedScriptPack pack,
@@ -22,7 +22,7 @@ public class LoadedScriptPackRuntime
     {
         Pack = pack ?? throw new ArgumentNullException(nameof(pack));
         Libraries = libraries ?? throw new ArgumentNullException(nameof(libraries));
-        Effects = effects ?? throw new ArgumentNullException(nameof(effects));
+        EffectCatalog = effects ?? throw new ArgumentNullException(nameof(effects));
 
         if (!ReferenceEquals(Libraries.Pack, Pack))
         {
@@ -31,14 +31,14 @@ public class LoadedScriptPackRuntime
             );
         }
 
-        if (!ReferenceEquals(Effects.Pack, Pack))
+        if (!ReferenceEquals(EffectCatalog.Pack, Pack))
         {
             throw new ArgumentException(
                 "The loaded effects do not belong to the supplied ScriptPack."
             );
         }
 
-        if (!Pack.IsValid || !Libraries.IsValid || !Effects.IsValid)
+        if (!Pack.IsValid || !Libraries.IsValid || !EffectCatalog.IsValid)
         {
             throw new ArgumentException(
                 "Cannot create a runtime instance from an invalid ScriptPack."
