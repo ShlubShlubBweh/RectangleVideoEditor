@@ -1,4 +1,5 @@
-﻿
+﻿using System;
+using System.Collections.ObjectModel;
 using RectangleVideoEditor.Models;
 
 namespace RectangleVideoEditor.ViewModels;
@@ -14,6 +15,9 @@ public class EffectParameterViewModel
 
     public EffectParameterInstance Instance { get; }
 
+    public ObservableCollection<EffectParameterFieldViewModel> Fields
+        { get; } = new();
+
     public EffectParameterViewModel(
         string id,
         EffectParameterMetadata metadata,
@@ -22,5 +26,40 @@ public class EffectParameterViewModel
         Id = id;
         Metadata = metadata;
         Instance = instance;
+
+        if (Metadata.Type == EffectParameterType.Initial)
+        {
+            foreach (var field in Metadata.Fields)
+            {
+                if (!field.Value.HasDefault ||
+                    !IsNumeric(field.Value.DefaultValue))
+                {
+                    continue;
+                }
+
+                Fields.Add(
+                    new EffectParameterFieldViewModel(
+                        field.Key,
+                        field.Value,
+                        Instance
+                    )
+                );
+            }
+        }
+    }
+
+    private static bool IsNumeric(object? value)
+    {
+        return value is byte
+            or sbyte
+            or short
+            or ushort
+            or int
+            or uint
+            or long
+            or ulong
+            or float
+            or double
+            or decimal;
     }
 }

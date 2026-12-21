@@ -281,6 +281,36 @@
                                                 Foreground="{StaticResource SecondaryTextBrush}"
                                                 FontSize="11" />
 
+                                            <!-- Parameter fields -->
+                                            <ItemsControl
+                                                ItemsSource="{Binding Fields}">
+
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="viewModels:EffectParameterFieldViewModel">
+
+                                                        <StackPanel Spacing="3" Margin="8,2,0,4">
+
+                                                            <!-- Field name -->
+                                                            <TextBlock
+                                                                Text="{Binding Id}"
+                                                                Foreground="{StaticResource SecondaryTextBrush}"
+                                                                FontSize="11" />
+
+                                                            <!-- Numeric field editor -->
+                                                            <NumericUpDown
+                                                                Value="{Binding NumericValue, Mode=TwoWay}"
+                                                                Minimum="-1000000"
+                                                                Maximum="1000000"
+                                                                FormatString="0.########"
+                                                                Increment="1" />
+
+                                                        </StackPanel>
+
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+
+                                            </ItemsControl>
+
                                         </StackPanel>
 
                                     </DataTemplate>
