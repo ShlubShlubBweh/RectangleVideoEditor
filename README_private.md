@@ -44,6 +44,10 @@ For effect parameters (Event / Gradual), thinking of passing the whole timeline 
 
 Screen clear using a single screen-wide rectangle
 
+---
+
+If I require effect parameters to specify a value type for each field, then I might wanna add a custom "rectanglePaletteColor" type.
+
 # Remarks
 
 (2026.12.10) Some rendered rectangles would appear +- 1 pixel too wide. This was due to Windows screen scaling being at 125%. Rectangles will appear pixel-perfect by setting Windows screen scaling to 100%.
