@@ -269,9 +269,19 @@ This was done on purpose ; while Lua can't know if the initial value was either 
 
 ---
 
-
+(projet C# (54))
 About effect parameters, as hardcoded in `/Scripting/LuaFrameGenerator.cs`, keyframe interpolation methods are passed to Lua under the following names :
 `"hold"`, `"linear"`, `"easeIn"`, `"easeOut"`, and `"easeInOut"`.
+
+---
+
+(projet C# (55))
+
+The current effect script parameter pipeline :
+1. `TimelineFrameGenerator` evaluates each parameter for the current effect frame.
+2. `EffectParameterEvaluator` calculates the current state, interpolation, and time since the last keyframe.
+3. `LuaFrameGenerator` converts that information into Lua tables containing .state, .timeSinceKeyframe, and .keyFrames.
+4. Initial parameters receive an empty keyFrames table, while Event and Gradual parameters receive their authored keyframes.
 
 
 # Feelings
@@ -279,28 +289,26 @@ About effect parameters, as hardcoded in `/Scripting/LuaFrameGenerator.cs`, keyf
 - (2026.12.12) I don't think rewriting ChatGPT code by hand is that useful, since it doesn't seem to help much at improving my ability to generate code myself.
 I've switched to copy-pasting ChatGPT code when available, though still review the code before proceeding.
 
-## Project directory specifications
+---
 
-### /Scripts
+Currently at "projet C# (55)", 2026.12.21. Across development, I'd sometimes give ChatGPT examples to illustrate and justify the features I want.
 
-Contains Lua scripts.
+ChatGPT would usually keep these examples in mind, and would tend to try to realize them as soon as the infrastructure would allow it.
+Sometimes, it's not that bad : ChatGPT would focus on non-prioritary elements just because they were part of a prior example.
+Other times, worse, ChatGPT would take decisions that would go against the global project philosophy, for the sake of fidelity to a prior example.
 
-#### ./Effects
+Examples :
 
-Contains Effect scripts.
+- In "projet C# (52)" - CTRL+F : "_Blink.duration would decide of the amount of milliseconds to keep that blink active_", about effect parameters of Event/Gradual types, I proposed to let Lua scripts `skare.draw()` know the time since the last passed keyframe.
+I the following example : An effect could have a "blink" parameter, and having a keyframe of value "300" would allow `skare.draw()` to make the character blink for the `300`ms following this keyframe.
+In "projet C# (54)", CTRL+F : "_Step 1 — Create EvaluatedEffectParameter.cs_", ChatGPT introduced the effect property `public double? TimeSinceKeyframeMilliseconds { get; set; }` to the `EvaluatedEffectParameter` class. Yet, we had always used the `second` as time unit, so I'm certain that ChatGPT used `millisecond` instead to stay in line with my original example (ChatGPT never argued about which unit we should use for `TimeSinceKeyframe`. The only other time I remember us handling milliseconds was with Aseprite JSON data, which uses ms by default).
+I told ChatGPT to use `seconds` instead of `ms` as a standard.
 
-This directory can feature subdirectories.
+- When we were setting up Aseprite animation compatibility ("projet C# (45)"), once we finished implementing the pipeline of passing animation data to Lua `skare.draw()`, ChatGPT went on to implement helper functions for Lua scripts to handle the received data.
+They told me to implement Lua code to turn a frame index into the right data to draw this frame, then a function to query a frame tag, then a function to get a frame index at a certain time, for a certain tag, handling pingpong and forward mode.
+Afterwards, at "projet C# (46)", CTRL+F : "_Step 1 — Add reverse playback support_", ChatGPT told me to add Lua-sided reverse playback support, at which point it seemed obvious that ChatGPT was trying to build a fully-fledged Lua-sided Aseprite data handling ecosystem.
+While such ecosystem is welcome, its present priority was low, because Lua scripts are fundamentally video project assets, and until the software is shippable, Lua scripts only serve to test whether the editor is working correctly. Thus, I told ChatGPT to stop developping Lua-sided animation handling, and go back to the editor.
 
-#### ./Libraries
-
-Contains Library scripts.
-
-This directory can feature subdirectories.
-
-Subdirectories and scripts in `./Libraries` cannot be named after Lua identifiers.
-This is because in a lua script, `script = skare.libraries.and` is invalid due to the `and` in this path.
-`script = skare.libraries["and"]` is valid, but I prefer to simply forbid these names so human scripters can safely stick to the dot notation.
-(notice that this restriction only applies to `/Scripts/Libraries`, not `/Scripts/Effects`, because Lua scripts can only access libraries)
 
 
 # ChatGPT pros
@@ -445,3 +453,100 @@ In fact, I had the same issue with palette restrictions : The program's rectangl
 Here as well, I was the one who manually added `ProjectValidator.RequiredPaletteColorsLenght` to centralize this restriction value.
 
 Though, after I pointed out this bad habit, ChatGPT took upon itself to add `ProjectValidator.MaximumSpritesPerFrame` to centralize the maximum amount of sprites allowed in a frame.
+
+---
+
+While ChatGPT is usually supportive of centralizing values that are intended to be the same at different places in the code, ChatGPT seems to commonly not think about centralization.
+
+My biggest example : during the implementation of UI elements for effect clips in `MainWindow.axaml`, we had already long settled that colors should be centralized in `app.axaml`.
+We had already established the color of audio clips and centralized it.
+
+Then, in "projet C# (49)", ChatGPT told me to add this to `MainWindow.axaml` in order to render effect clips :
+```xml
+<Grid>
+
+    <!-- Audio clips -->
+    <ItemsControl ItemsSource="{Binding AudioClips}">
+
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+                <Canvas ClipToBounds="True"/>
+            </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+
+        <ItemsControl.Styles>
+            <Style Selector="ContentPresenter"
+                   x:DataType="viewModels:TimelineAudioClipViewModel">
+                <Setter Property="Canvas.Left"
+                        Value="{Binding Left}"/>
+            </Style>
+        </ItemsControl.Styles>
+
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="viewModels:TimelineAudioClipViewModel">
+
+                <Border Width="{Binding Width}"
+                        Height="22"
+                        Margin="0,3"
+                        CornerRadius="3"
+                        Background="{StaticResource AudioClipBackgroundBrush}">
+
+                    <TextBlock Text="{Binding DisplayText}"
+                               Foreground="White"
+                               VerticalAlignment="Center"
+                               HorizontalAlignment="Center"/>
+
+                </Border>
+
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+
+    </ItemsControl>
+
+    <!-- Timeline effects -->
+    <ItemsControl ItemsSource="{Binding Effects}">
+
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+                <Canvas ClipToBounds="True"/>
+            </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+
+        <ItemsControl.Styles>
+            <Style Selector="ContentPresenter"
+                   x:DataType="viewModels:TimelineEffectViewModel">
+                <Setter Property="Canvas.Left"
+                        Value="{Binding Left}"/>
+            </Style>
+        </ItemsControl.Styles>
+
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="viewModels:TimelineEffectViewModel">
+
+                <Border Width="{Binding Width}"
+                        Height="22"
+                        Margin="0,3"
+                        CornerRadius="3"
+                        Background="#FF7655A6">
+
+                    <TextBlock Text="{Binding DisplayText}"
+                               Foreground="White"
+                               VerticalAlignment="Center"
+                               HorizontalAlignment="Center"/>
+
+                </Border>
+
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+
+    </ItemsControl>
+
+</Grid>
+```
+This is the part that renders audio and effect clips.
+Notice that in the `Audio clips` section -> `ItemsControl.ItemTemplate` block, the border's `Background` is rightfully centralized.
+This snippet was already in `MainWindow.axaml` a while before ChatGPT gave me this code (it was like "replace this whole section by that").
+
+Meanwhile, in the `Timeline effects` section -> `ItemsControl.ItemTemplat` block (part of the newly-generated code), the exact same `Background` field contains a hardcoded color.
+
+I guess a more premium ChatGPT version would've kept in mind that I wanted to centralize that kind of stuff, but this snippet shows a clear tendency to skip centralization in the free ChatGPT version (~2026.12.20).

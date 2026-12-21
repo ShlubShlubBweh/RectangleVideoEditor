@@ -293,6 +293,51 @@ public sealed class PreviewTestRunner
             );
         }
 
+        // Temporary Event parameter test data.
+        parameterInstances["blink"].KeyFrames.Add(
+            new EffectParameterKeyFrame
+            {
+                Frame = 3,
+
+                State = new Dictionary<string, object?>
+                {
+                    ["blinkType"] = "both",
+                    ["duration"] = 0.3
+                }
+            }
+        );
+
+        // Temporary Gradual parameter test data.
+        parameterInstances["movement"].KeyFrames.Add(
+            new EffectParameterKeyFrame
+            {
+                Frame = 3,
+
+                State = new Dictionary<string, object?>
+                {
+                    ["x"] = 0.0,
+                    ["direction"] = "right",
+                    ["visible"] = true
+                },
+
+                Interpolation = EffectInterpolationMode.Linear
+            }
+        );
+
+        parameterInstances["movement"].KeyFrames.Add(
+            new EffectParameterKeyFrame
+            {
+                Frame = 12,
+
+                State = new Dictionary<string, object?>
+                {
+                    ["x"] = 120.0,
+                    ["direction"] = "left",
+                    ["visible"] = false
+                }
+            }
+        );
+
         // Create a test timeline instance.
         project.TimelineEffects.Add(new TimelineEffect
         {
