@@ -186,3 +186,32 @@ private static double ApplyInterpolation(
     }
 }
 ```
+
+---
+
+projet C# (55) - CTRL+F "_Step 3 — Verify the parameters from Lua_" :
+ChatGPT gave a bunch of lines to ensure that parameters are passed correctly.
+For float values, rather than `value == number`, ChatGPT would use the format `math.abs(value - number) < 0.000001`, because of floating point stuff. ChatGPT would still use `value == number` for data that's guaranteed to be integer, such as keyframe positions.
+Might wanna keep that in mind.
+
+---
+
+For details on scripts parameters, check "projet C# (55)", from the very top.
+
+---
+
+**`skare.draw()` `parameters` argument**
+
+- `parameters[parameter].state` : A table that contains the value of each field of this parameter.
+  - `state[field]` : The value of this field in the current active frame.
+
+- `parameters[parameter].timeSinceKeyframe` : Time elapsed since the most recent keyframe, in seconds. `nil` if there are no recent keyframes.
+
+- `parameters[parameter].keyFrames` : Only for Event and Gradual parameters.
+    - `keyFrames[frameId].frame` : Frame number relative to the start of the parent effect (duration, not sorting index).
+    - `keyFrames[frameId].state` : Complete parameter state at this keyframe.
+    - `keyFrames[frameId].interpolation` : `"hold"`, `"linear"`, `"easeIn"`, `"easeOut"`, or `"easeInOut"`
+
+---
+
+**`skare.draw()` `context` argument**
