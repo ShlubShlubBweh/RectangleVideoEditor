@@ -5,9 +5,10 @@
 using System;
 using System.Globalization;
 using System.Collections.Generic;
+using System.Text.Json;
 using NLua;
 using RectangleVideoEditor.Models;
-using System.Text.Json;
+using RectangleVideoEditor.Services;
 
 namespace RectangleVideoEditor.Scripting;
 
@@ -30,7 +31,7 @@ public class LuaFrameGenerator
         double elapsedSeconds,
         LoadedScriptPackLibraries currentPackLibraries,
         ScriptPackRuntimeCatalog runtimeCatalog,
-        IReadOnlyDictionary<string, double>? parameters = null,
+        IReadOnlyDictionary<string, EvaluatedEffectParameter>? parameters = null,
         IReadOnlyDictionary<string, SpriteAsset>? assets = null)
     {
 
@@ -143,14 +144,53 @@ public class LuaFrameGenerator
                     );
                 }
 
-                if (!double.IsFinite(parameter.Value))
-                {
-                    throw new ArgumentException(
-                        $"Parameter '{parameter.Key}' must have a finite numeric value."
+                EvaluatedEffectParameter evaluated = parameter.Value
+                    ?? throw new ArgumentException(
+                        $"Parameter '{parameter.Key}' cannot be null."
                     );
+
+                LuaTable luaParameter = CreateLuaTable(lua);
+
+                // Add the evaluated state.
+                luaParameter["state"] = ConvertObjectToLua(
+                    lua,
+                    evaluated.State
+                );
+
+                // Add the time since the most recent keyframe, when available.
+                if (evaluated.TimeSinceKeyframeSeconds.HasValue)
+                {
+                    luaParameter["timeSinceKeyframe"] =
+                        evaluated.TimeSinceKeyframeSeconds.Value;
                 }
 
-                luaParameters[parameter.Key] = parameter.Value;
+                // Add the complete keyframe sequence.
+                LuaTable luaKeyFrames = CreateLuaTable(lua);
+
+                for (int i = 0; i < evaluated.KeyFrames.Count; i++)
+                {
+                    EffectParameterKeyFrame keyFrame =
+                        evaluated.KeyFrames[i];
+
+                    LuaTable luaKeyFrame = CreateLuaTable(lua);
+
+                    luaKeyFrame["frame"] = keyFrame.Frame;
+
+                    luaKeyFrame["state"] = ConvertObjectToLua(
+                        lua,
+                        keyFrame.State
+                    );
+
+                    luaKeyFrame["interpolation"] =
+                        GetInterpolationName(keyFrame.Interpolation);
+
+                    // Lua arrays use indices starting at 1.
+                    luaKeyFrames[i + 1] = luaKeyFrame;
+                }
+
+                luaParameter["keyFrames"] = luaKeyFrames;
+
+                luaParameters[parameter.Key] = luaParameter;
             }
         }
 
@@ -527,5 +567,87 @@ public class LuaFrameGenerator
         }
 
         return number;
+    }
+
+    /// <summary>
+    /// Creates an empty Lua table.
+    /// </summary>
+    private static LuaTable CreateLuaTable(Lua lua)
+    {
+        return (LuaTable)lua.DoString("return {}")[0];
+    }
+
+    /// <summary>
+    /// Converts a managed parameter value into its Lua equivalent.
+    /// </summary>
+    private static object? ConvertObjectToLua(
+        Lua lua,
+        object? value)
+    {
+        if (value == null)
+        {
+            // NLua converts this to Lua nil.
+            return null;
+        }
+
+        if (value is System.Collections.IDictionary dictionary)
+        {
+            LuaTable luaTable = CreateLuaTable(lua);
+
+            foreach (System.Collections.DictionaryEntry entry in dictionary)
+            {
+                luaTable[entry.Key] = ConvertObjectToLua(
+                    lua,
+                    entry.Value
+                );
+            }
+
+            return luaTable;
+        }
+
+        if (
+            value is string
+            or bool
+            or byte
+            or sbyte
+            or short
+            or ushort
+            or int
+            or uint
+            or long
+            or ulong
+            or float
+            or double
+            or decimal
+        )
+        {
+            return value;
+        }
+
+        throw new InvalidOperationException(
+            $"Unsupported parameter value type '{value.GetType().Name}'."
+        );
+    }
+
+    /// <summary>
+    /// Converts an interpolation mode into its Lua-facing name.
+    /// </summary>
+    private static string GetInterpolationName(
+        EffectInterpolationMode interpolation)
+    {
+        return interpolation switch
+        {
+            EffectInterpolationMode.Hold => "hold",
+            EffectInterpolationMode.Linear => "linear",
+            EffectInterpolationMode.EaseIn => "easeIn",
+            EffectInterpolationMode.EaseOut => "easeOut",
+            EffectInterpolationMode.EaseInOut => "easeInOut",
+
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(interpolation),
+                interpolation,
+                "Unsupported interpolation mode."
+            )
+        };
     }
 }

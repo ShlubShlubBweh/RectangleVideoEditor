@@ -144,3 +144,45 @@ parameters = {
     }
 }
 ```
+
+Effect interpolation modes (from `Services/EffectParameterEvaluator.cs`) :
+```C#
+/// <summary>
+/// Applies an interpolation mode to a progress value between 0 and 1.
+/// </summary>
+private static double ApplyInterpolation(
+    double progress,
+    EffectInterpolationMode interpolation)
+{
+    switch (interpolation)
+    {
+        case EffectInterpolationMode.Hold:
+            return 0.0;
+
+        case EffectInterpolationMode.Linear:
+            return progress;
+
+        case EffectInterpolationMode.EaseIn:
+            return progress * progress;
+
+        case EffectInterpolationMode.EaseOut:
+            return 1.0 - Math.Pow(1.0 - progress, 2.0);
+
+        case EffectInterpolationMode.EaseInOut:
+            if (progress < 0.5)
+            {
+                return 2.0 * progress * progress;
+            }
+
+            return 1.0
+                - Math.Pow(-2.0 * progress + 2.0, 2.0) / 2.0;
+
+        default:
+            throw new ArgumentOutOfRangeException(
+                nameof(interpolation),
+                interpolation,
+                "Unsupported interpolation mode."
+            );
+    }
+}
+```

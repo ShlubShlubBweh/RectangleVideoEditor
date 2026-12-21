@@ -39,31 +39,36 @@ public static class EffectParameterEvaluator
             );
         }
 
+        EvaluatedEffectParameter result;
+
         switch (metadata.Type)
         {
             case EffectParameterType.Initial:
-                return new EvaluatedEffectParameter
+                result = new EvaluatedEffectParameter
                 {
                     State = new Dictionary<string, object?>(
                         instance.InitialValues
                     )
                 };
+                break;
 
             case EffectParameterType.Event:
-                return EvaluateEvent(
+                result = EvaluateEvent(
                     metadata,
                     instance,
                     effectFrame,
                     framesPerSecond
                 );
+                break;
 
             case EffectParameterType.Gradual:
-                return EvaluateGradual(
+                result = EvaluateGradual(
                     metadata,
                     instance,
                     effectFrame,
                     framesPerSecond
                 );
+                break;
 
             default:
                 throw new ArgumentOutOfRangeException(
@@ -72,6 +77,12 @@ public static class EffectParameterEvaluator
                     "Unsupported effect parameter type."
                 );
         }
+
+        result.KeyFrames = new List<EffectParameterKeyFrame>(
+            instance.KeyFrames
+        );
+
+        return result;
     }
 
     /// <summary>
