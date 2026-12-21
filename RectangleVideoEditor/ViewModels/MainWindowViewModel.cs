@@ -385,7 +385,8 @@ public class MainWindowViewModel : INotifyPropertyChanged
         var effectViewModel = new TimelineEffectViewModel(
             timelineEffect,
             effect.RelativePath,
-            Project.FramesPerSecond
+            Project.FramesPerSecond,
+            effect.Metadata
         );
 
         // Add it to the corresponding track.
