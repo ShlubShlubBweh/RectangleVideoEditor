@@ -419,12 +419,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
         // Temporarily generate the test frame.
         // Temporarily initialize a test project.
 
-        var project = new Project
-        {
-            Paths = _projectInitializer.Initialize(TestProjectDirectory)
-        };
-
-        Project = project;
+        Project = _projectInitializer.CreateProject(TestProjectDirectory);
 
         // Load ScriptPacks for runtime use.
         _runtimeCatalog = _scriptPackRuntimeService.LoadRuntimeCatalog(Project);
@@ -437,7 +432,6 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
         LoadAvailableEffects();
 
-        // Create a ViewModel for each track already in the project.
         // Create a ViewModel for each track already in the project.
         foreach (var track in Project.Tracks)
         {

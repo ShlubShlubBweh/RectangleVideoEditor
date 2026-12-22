@@ -5,14 +5,15 @@ namespace RectangleVideoEditor.Services;
 
 public class ProjectInitializer
 {
-    public ProjectPaths Initialize(string projectDirectory)
+    public Project CreateProject(string projectDirectory)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(projectDirectory);
-
         var paths = new ProjectPaths(projectDirectory);
 
         paths.CreateDirectories();
 
-        return paths;
+        return new Project
+        {
+            Paths = paths
+        };
     }
 }
