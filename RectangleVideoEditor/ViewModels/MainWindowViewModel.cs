@@ -21,7 +21,14 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
     public Project Project { get; }
 
-    private readonly PreviewService _previewTestRunner = new();
+    private const string TestProjectDirectory =
+        @"E:\RectangleVideoEditor projects\TestProject";
+
+    private readonly PreviewService _previewService = new();
+
+    private readonly ScriptPackRuntimeService _scriptPackRuntimeService = new();
+
+    private readonly ProjectInitializer _projectInitializer = new();
 
     // All the tracks in the project.
     public ObservableCollection<TimelineTrackViewModel> TimelineTracks { get; } = new();
@@ -399,7 +406,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
     public void RefreshPreview()
     {
-        PreviewFrame = _previewTestRunner.GeneratePreviewFrame(
+        PreviewFrame = _previewService.GeneratePreviewFrame(
             Project,
             _runtimeCatalog
         );
@@ -410,10 +417,23 @@ public class MainWindowViewModel : INotifyPropertyChanged
     public MainWindowViewModel()
     {
         // Temporarily generate the test frame.
-        var result = _previewTestRunner.CreateInitialPreview();
+        // Temporarily initialize a test project.
 
-        Project = result.Project;
-        _runtimeCatalog = result.RuntimeCatalog;
+        var project = new Project
+        {
+            Paths = _projectInitializer.Initialize(TestProjectDirectory)
+        };
+
+        Project = project;
+
+        // Load ScriptPacks for runtime use.
+        _runtimeCatalog = _scriptPackRuntimeService.LoadRuntimeCatalog(Project);
+
+        // Generate the initial preview.
+        PreviewFrame = _previewService.GeneratePreviewFrame(
+            Project,
+            _runtimeCatalog
+        );
 
         LoadAvailableEffects();
 
@@ -440,8 +460,6 @@ public class MainWindowViewModel : INotifyPropertyChanged
                 }
             }
         }
-
-        PreviewFrame = result.Frame;
     }
 
     private void OnPropertyChanged(
