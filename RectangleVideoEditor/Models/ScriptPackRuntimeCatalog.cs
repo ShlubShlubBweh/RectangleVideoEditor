@@ -12,6 +12,8 @@ public class ScriptPackRuntimeCatalog
     private readonly Dictionary<(Guid PackId, string Version), LoadedScriptPackRuntime>
         _packs = new();
 
+    public IEnumerable<LoadedScriptPackRuntime> Packs => _packs.Values;
+
     public int Count => _packs.Count;
 
     /// <summary>
