@@ -9,7 +9,7 @@ using RectangleVideoEditor.Validation;
 namespace RectangleVideoEditor.Services;
 
 /// <summary>
-/// Temporarily runs the application's rendering test.
+/// Generates and processes preview frames for a project.
 /// </summary>
 public sealed class PreviewService
 {
