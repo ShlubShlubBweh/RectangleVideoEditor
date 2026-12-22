@@ -11,11 +11,16 @@ public sealed class ScriptPackRuntimeService
     {
         ArgumentNullException.ThrowIfNull(project);
 
+        ProjectPaths projectPaths = project.Paths
+            ?? throw new InvalidOperationException(
+                "The project has not been initialized."
+            );
+
         // Discover ScriptPacks.
         var discoveryService = new ScriptPackDiscoveryService();
 
         ScriptPackDiscoveryResult result =
-            discoveryService.Discover(project.Paths!);
+            discoveryService.Discover(projectPaths);
 
         foreach (var pack in result.Packs)
         {

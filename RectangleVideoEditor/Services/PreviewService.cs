@@ -21,20 +21,11 @@ public sealed class PreviewService
         ScriptPackRuntimeCatalog runtimeCatalog,
         int frameNumber = 6)
     {
-        // Validate the current project.
-        var errors = _validator.Validate(project);
 
-        if (errors.Count > 0)
-        {
-            foreach (var error in errors)
-            {
-                Debug.WriteLine(error);
-            }
+        ArgumentNullException.ThrowIfNull(project);
+        ArgumentNullException.ThrowIfNull(runtimeCatalog);
 
-            throw new InvalidOperationException(
-                "The project contains validation errors."
-            );
-        }
+        ValidateProject(project);
 
         // Generate a frame using the current project and its timeline.
         var timelineFrameGenerator = new TimelineFrameGenerator(
@@ -51,5 +42,22 @@ public sealed class PreviewService
             sourceFrame,
             project
         );
+    }
+
+    private void ValidateProject(Project project)
+    {
+        var errors = _validator.Validate(project);
+
+        if (errors.Count > 0)
+        {
+            foreach (var error in errors)
+            {
+                Debug.WriteLine(error);
+            }
+
+            throw new InvalidOperationException(
+                "The project contains validation errors."
+            );
+        }
     }
 }
