@@ -4,7 +4,6 @@ using System.Collections.ObjectModel;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using Avalonia.Remote.Protocol.Designer;
 using RectangleVideoEditor.Models;
 using RectangleVideoEditor.Preview;
 using RectangleVideoEditor.Services;
