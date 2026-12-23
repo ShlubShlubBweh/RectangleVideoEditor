@@ -133,6 +133,22 @@ public partial class MainWindow : Window
         viewModel.AddAudioClipToAppropriateTrack(audioAsset);
     }
 
+    private void ApplyPaletteColor_Click(
+    object? sender,
+    RoutedEventArgs e)
+    {
+        if (sender is not Button button ||
+            button.DataContext is not PaletteColorViewModel paletteColor)
+        {
+            return;
+        }
+
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        viewModel.ApplyPaletteColor(paletteColor);
+    }
+
     // Called when clicking the button to refresh the video preview.
     private void RefreshPreview_Click(
         object? sender,

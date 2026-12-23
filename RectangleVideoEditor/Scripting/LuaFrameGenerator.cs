@@ -205,6 +205,26 @@ public class LuaFrameGenerator
         luaContext["currentFrame"] = context.CurrentFrame;
         luaContext["effectFrame"] = context.EffectFrame;
 
+        // Create a Lua table containing the project's rectangle palette.
+        LuaTable luaColors = CreateLuaTable(lua);
+
+        for (int i = 0; i < context.Colors.Count; i++)
+        {
+            ProjectColor color = context.Colors[i];
+
+            // Create a separate Lua table for this color.
+            LuaTable luaColor = CreateLuaTable(lua);
+
+            luaColor["red"] = (int)color.Red;
+            luaColor["green"] = (int)color.Green;
+            luaColor["blue"] = (int)color.Blue;
+
+            // Lua arrays use one-based indexing.
+            luaColors[i + 1] = luaColor;
+        }
+
+        luaContext["colors"] = luaColors;
+
         // Execute the Lua script.
         lua.DoString(script);
 

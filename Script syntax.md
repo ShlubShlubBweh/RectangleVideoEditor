@@ -215,3 +215,17 @@ For details on scripts parameters, check "projet C# (55)", from the very top.
 ---
 
 **`skare.draw()` `context` argument**
+_See `Scripting/LuaFrameGenerator.cs`_
+
+luaContext["fps"] = context.Fps;
+luaContext["canvasWidth"] = context.CanvasWidth;
+luaContext["canvasHeight"] = context.CanvasHeight;
+luaContext["currentFrame"] = context.CurrentFrame;
+luaContext["effectFrame"] = context.EffectFrame;
+
+context.colors = {
+    { red = 128, green = 128, blue = 128 },
+    { red = 255, green = 255, blue = 255 },
+    { red = 255, green = 0, blue = 0 },
+    { red = 0, green = 0, blue = 255 }
+}

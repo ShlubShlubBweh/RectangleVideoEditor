@@ -1,4 +1,6 @@
-﻿namespace RectangleVideoEditor.Models;
+﻿using System;
+using System.Collections.Generic;
+namespace RectangleVideoEditor.Models;
 
 /// <summary>
 /// Provides project and timeline information to an effect script.
@@ -20,4 +22,10 @@ public class EffectDrawContext
     /// The current frame number relative to the start of the effect.
     /// </summary>
     public int EffectFrame { get; init; }
+
+    /// <summary>
+    /// The rectangle color palette of the current project.
+    /// </summary>
+    public IReadOnlyList<ProjectColor> Colors { get; init; } =
+        Array.Empty<ProjectColor>();
 }

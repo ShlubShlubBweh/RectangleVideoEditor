@@ -408,6 +408,38 @@ public class MainWindowViewModel : INotifyPropertyChanged
         SelectedEffect = null;
     }
 
+    /// <summary>
+    /// Applies an edited hexadecimal value to the project palette.
+    /// </summary>
+    public bool ApplyPaletteColor(PaletteColorViewModel paletteColor)
+    {
+        // Ensure the palette index is valid.
+        if (paletteColor.ColorIndex < 0 ||
+            paletteColor.ColorIndex >= Project.Palette.PaletteColors.Length)
+        {
+            return false;
+        }
+
+        // Parse the hexadecimal color.
+        if (!ProjectColor.TryParseHex(
+            paletteColor.HexValue,
+            out ProjectColor color))
+        {
+            return false;
+        }
+
+        // Update the actual project palette.
+        Project.Palette.PaletteColors[paletteColor.ColorIndex] = color;
+
+        // Update the visual color swatch.
+        paletteColor.UpdatePreviewBrush(color);
+
+        // Replace the entered text with its standardized representation.
+        paletteColor.HexValue = color.ToHexString();
+
+        return true;
+    }
+
     public void SaveProject()
     {
         _projectPersistenceService.SaveProject(Project);

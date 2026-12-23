@@ -1,6 +1,8 @@
 ﻿
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using Avalonia.Media;
+using RectangleVideoEditor.Models;
 
 namespace RectangleVideoEditor.ViewModels;
 
@@ -14,6 +16,9 @@ public class PaletteColorViewModel : INotifyPropertyChanged
     public int ColorIndex { get; }
 
     public string DisplayName => $"Color {ColorIndex + 1}";
+
+    public IBrush PreviewBrush { get; private set; } =
+        new SolidColorBrush(Colors.Black);
 
     private string _hexValue = "#000000";
 
@@ -30,10 +35,26 @@ public class PaletteColorViewModel : INotifyPropertyChanged
         }
     }
 
+    public void UpdatePreviewBrush(ProjectColor color)
+    {
+        PreviewBrush = new SolidColorBrush(
+            Color.FromRgb(color.Red, color.Green, color.Blue)
+        );
+
+        OnPropertyChanged(nameof(PreviewBrush));
+    }
+
     public PaletteColorViewModel(int colorIndex, string hexValue)
     {
         ColorIndex = colorIndex;
         HexValue = hexValue;
+
+        if (ProjectColor.TryParseHex(hexValue, out ProjectColor color))
+        {
+            PreviewBrush = new SolidColorBrush(
+                Color.FromRgb(color.Red, color.Green, color.Blue)
+            );
+        }
     }
 
     private void OnPropertyChanged(
