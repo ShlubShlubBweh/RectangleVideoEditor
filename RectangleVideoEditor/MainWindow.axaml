@@ -157,9 +157,30 @@
                                             Text="{Binding DisplayName}"
                                             Foreground="{StaticResource SecondaryTextBrush}" />
 
-                                        <TextBox
-                                            Text="{Binding HexValue, Mode=TwoWay}"
-                                            PlaceholderText="#RRGGBB" />
+                                        <Grid ColumnDefinitions="Auto,*,Auto"
+                                              ColumnSpacing="6">
+
+                                            <Border
+                                                Grid.Column="0"
+                                                Width="26"
+                                                Height="26"
+                                                Background="{Binding PreviewBrush}"
+                                                BorderBrush="{StaticResource DividerBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="3"
+                                                VerticalAlignment="Center" />
+
+                                            <TextBox
+                                                Grid.Column="1"
+                                                Text="{Binding HexValue, Mode=TwoWay}"
+                                                PlaceholderText="#RRGGBB" />
+
+                                            <Button
+                                                Grid.Column="2"
+                                                Content="Apply"
+                                                Click="ApplyPaletteColor_Click" />
+
+                                        </Grid>
 
                                     </StackPanel>
 
