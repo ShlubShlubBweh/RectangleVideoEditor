@@ -38,10 +38,6 @@ Might update that, but ask ChatGPT first whether it would be worth.
 
 ---
 
-For effect parameters (Event / Gradual), thinking of passing the whole timeline data instead of just the time since the previous keyframe.
-
----
-
 Screen clear using a single screen-wide rectangle
 
 ---
