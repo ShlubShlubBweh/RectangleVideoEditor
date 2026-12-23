@@ -140,6 +140,33 @@
                                        Foreground="White"/>
                         </StackPanel>
 
+                        <!-- Rectangle palette -->
+                        <TextBlock
+                            Text="Rectangle palette"
+                            FontWeight="Bold"
+                            Margin="0,12,0,4" />
+
+                        <ItemsControl ItemsSource="{Binding PaletteColors}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="viewModels:PaletteColorViewModel">
+
+                                    <StackPanel Spacing="4"
+                                                Margin="0,2">
+
+                                        <TextBlock
+                                            Text="{Binding DisplayName}"
+                                            Foreground="{StaticResource SecondaryTextBrush}" />
+
+                                        <TextBox
+                                            Text="{Binding HexValue, Mode=TwoWay}"
+                                            PlaceholderText="#RRGGBB" />
+
+                                    </StackPanel>
+
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
                         <Separator />
 
                         <!-- Audio assets list -->

@@ -48,6 +48,9 @@ public class MainWindowViewModel : INotifyPropertyChanged
     // All effect scripts available from loaded ScriptPacks.
     public ObservableCollection<LoadedEffectScript> AvailableEffects { get; } = new();
 
+    // Editable UI representations of the rectangle palette colors.
+    public ObservableCollection<PaletteColorViewModel> PaletteColors { get; } = new();
+
     private TimelineEffectViewModel? _selectedEffect;
 
     public bool HasSelectedEffect => SelectedEffect != null;
@@ -435,9 +438,23 @@ public class MainWindowViewModel : INotifyPropertyChanged
         AnimationAssets.Clear();
         AvailableEffects.Clear();
         SelectedTracks.Clear();
+        PaletteColors.Clear();
 
         SelectedEffect = null;
         PrimarySelectedTrack = null;
+
+        // Create a ViewModel for each color in the project palette.
+        for (int i = 0; i < Project.Palette.PaletteColors.Length; i++)
+        {
+            ProjectColor color = Project.Palette.PaletteColors[i];
+
+            PaletteColors.Add(
+                new PaletteColorViewModel(
+                    i,
+                    color.ToHexString()
+                )
+            );
+        }
 
         // Load ScriptPacks for the current project.
         _runtimeCatalog =
