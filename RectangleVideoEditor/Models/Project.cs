@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Text.Json.Serialization;
 
 namespace RectangleVideoEditor.Models;
 
@@ -8,6 +9,10 @@ namespace RectangleVideoEditor.Models;
 /// </summary>
 public class Project
 {
+
+    // Excluded from project serialization, because we can reconstruct this
+    // from the project directory when loading a project.
+    [JsonIgnore]
     public ProjectPaths? Paths { get; set; }
 
     // The width of the video output.
