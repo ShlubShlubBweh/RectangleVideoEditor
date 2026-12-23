@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -149,6 +150,28 @@ public partial class MainWindow : Window
             viewModel.PreviewFrame,
             viewModel.Project
         );
+
+        Debug.WriteLine(
+            $"Rendered canvas children: {VideoCanvas.Children.Count}"
+        );
+
+        Debug.WriteLine(
+            $"Canvas dimensions: {VideoCanvas.Bounds.Width}x{VideoCanvas.Bounds.Height}"
+        );
+
+        Debug.WriteLine(
+            $"Preview zoom: {viewModel.PreviewTransform.Zoom}, " +
+            $"Offset: ({viewModel.PreviewTransform.OffsetX}, " +
+            $"{viewModel.PreviewTransform.OffsetY})"
+        );
+
+        foreach (Control child in VideoCanvas.Children)
+        {
+            Debug.WriteLine(
+                $"Visual element: Bounds={child.Bounds}, " +
+                $"IsVisible={child.IsVisible}, Opacity={child.Opacity}"
+            );
+        }
     }
 
     // Called when clicking the button to set Fit mode to On.

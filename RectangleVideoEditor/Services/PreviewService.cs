@@ -38,10 +38,34 @@ public sealed class PreviewService
         );
 
         // Process the generated frame.
-        return _processor.Process(
+        ProcessedFrame processedFrame = _processor.Process(
             sourceFrame,
             project
         );
+
+        if (processedFrame.Commands.Count > 0 &&
+            processedFrame.Commands[0] is RectangleData rectangle)
+        {
+            Debug.WriteLine(
+                $"Rectangle: X={rectangle.X}, Y={rectangle.Y}, " +
+                $"Width={rectangle.Width}, Height={rectangle.Height}, " +
+                $"ColorIndex={rectangle.ColorIndex}"
+            );
+
+            Debug.WriteLine(
+                $"Palette color: {project.Palette.PaletteColors[rectangle.ColorIndex]}"
+            );
+
+            Debug.WriteLine(
+                $"Project dimensions: {project.Width}x{project.Height}"
+            );
+        }
+
+        Debug.WriteLine(
+            $"Processed drawing commands: {processedFrame.Commands.Count}"
+        );
+
+        return processedFrame;
     }
 
     private void ValidateProject(Project project)
