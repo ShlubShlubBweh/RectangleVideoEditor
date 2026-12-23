@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -152,8 +153,8 @@ public partial class MainWindow : Window
 
     // Called when clicking the button to set Fit mode to On.
     private void FitPreview_Click(
-    object? sender,
-    Avalonia.Interactivity.RoutedEventArgs e)
+        object? sender,
+        Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel viewModel)
             return;
@@ -164,6 +165,46 @@ public partial class MainWindow : Window
             PreviewViewport.Bounds.Width,
             PreviewViewport.Bounds.Height
         );
+    }
+
+    // Called when clicking Save Project in the File menu.
+    private void SaveProject_Click(
+        object? sender,
+        RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        viewModel.SaveProject();
+    }
+
+    // Called when clicking Open Project in the File menu.
+    private async void OpenProject_Click(
+        object? sender,
+        RoutedEventArgs e)
+    {
+        // Open a folder picker.
+        IReadOnlyList<IStorageFolder> folders =
+            await StorageProvider.OpenFolderPickerAsync(
+                new FolderPickerOpenOptions
+                {
+                    Title = "Open Project",
+                    AllowMultiple = false
+                }
+            );
+
+        // Stop if the user cancelled the dialog.
+        if (folders.Count == 0)
+            return;
+
+        // Get the selected folder's local filesystem path.
+        string projectDirectory = folders[0].Path.LocalPath;
+
+        // Load the selected project.
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        viewModel.LoadProject(projectDirectory);
     }
 
     // Called when clicking the audio import option from the menu.

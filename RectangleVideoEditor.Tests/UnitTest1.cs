@@ -431,4 +431,106 @@ public class ProjectPersistenceTests
                 Directory.Delete(projectDirectory, recursive: true);
         }
     }
+
+    [Fact]
+    public void SaveProject_DoesNotSerializeAudioDisplayName()
+    {
+        string projectDirectory = Path.Combine(
+            Path.GetTempPath(),
+            Guid.NewGuid().ToString());
+
+        try
+        {
+            var paths = new ProjectPaths(projectDirectory);
+            paths.CreateDirectories();
+
+            var project = new Project
+            {
+                Paths = paths
+            };
+
+            project.AudioAssets.Add(new AudioAsset
+            {
+                Name = "Test audio",
+                RelativePath = "Assets/Audio/test.wav",
+                Duration = TimeSpan.FromSeconds(12)
+            });
+
+            var persistenceService = new ProjectPersistenceService();
+
+            persistenceService.SaveProject(project);
+
+            string json = File.ReadAllText(paths.ProjectFilePath);
+
+            Assert.DoesNotContain("\"DisplayName\"", json);
+        }
+        finally
+        {
+            if (Directory.Exists(projectDirectory))
+                Directory.Delete(projectDirectory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void SaveProject_ExcludesRuntimeOnlyProperties()
+    {
+        string projectDirectory = Path.Combine(
+            Path.GetTempPath(),
+            Guid.NewGuid().ToString());
+
+        try
+        {
+            var paths = new ProjectPaths(projectDirectory);
+            paths.CreateDirectories();
+
+            var project = new Project
+            {
+                Paths = paths
+            };
+
+            project.AudioAssets.Add(new AudioAsset
+            {
+                Name = "Test audio",
+                RelativePath = "Assets/Audio/test.wav",
+                Duration = TimeSpan.FromSeconds(12.5)
+            });
+
+            var persistenceService = new ProjectPersistenceService();
+
+            persistenceService.SaveProject(project);
+
+            string json = File.ReadAllText(paths.ProjectFilePath);
+
+            Assert.DoesNotContain("\"Paths\"", json);
+            Assert.DoesNotContain("\"DisplayName\"", json);
+        }
+        finally
+        {
+            if (Directory.Exists(projectDirectory))
+                Directory.Delete(projectDirectory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void LoadProject_ThrowsFileNotFoundException_WhenProjectFileDoesNotExist()
+    {
+        string projectDirectory = Path.Combine(
+            Path.GetTempPath(),
+            Guid.NewGuid().ToString());
+
+        try
+        {
+            Directory.CreateDirectory(projectDirectory);
+
+            var persistenceService = new ProjectPersistenceService();
+
+            Assert.Throws<FileNotFoundException>(
+                () => persistenceService.LoadProject(projectDirectory));
+        }
+        finally
+        {
+            if (Directory.Exists(projectDirectory))
+                Directory.Delete(projectDirectory, recursive: true);
+        }
+    }
 }

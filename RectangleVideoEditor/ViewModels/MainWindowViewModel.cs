@@ -18,7 +18,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public Project Project { get; }
+    public Project Project { get; private set; }
 
     private const string TestProjectDirectory =
         @"E:\RectangleVideoEditor projects\TestProject";
@@ -28,6 +28,8 @@ public class MainWindowViewModel : INotifyPropertyChanged
     private readonly ScriptPackRuntimeService _scriptPackRuntimeService = new();
 
     private readonly ProjectInitializer _projectInitializer = new();
+
+    private readonly ProjectPersistenceService _projectPersistenceService = new();
 
     // All the tracks in the project.
     public ObservableCollection<TimelineTrackViewModel> TimelineTracks { get; } = new();
@@ -72,14 +74,14 @@ public class MainWindowViewModel : INotifyPropertyChanged
     // The primary selected track.
     public TimelineTrackViewModel? PrimarySelectedTrack { get; set; }
 
-    public ProcessedFrame PreviewFrame { get; private set; }
+    public ProcessedFrame PreviewFrame { get; private set; } = null!;
 
     /// <summary>
     /// Controls the visual transformation of the video preview.
     /// </summary>
     public PreviewTransform PreviewTransform { get; } = new();
 
-    private readonly ScriptPackRuntimeCatalog _runtimeCatalog;
+    private ScriptPackRuntimeCatalog _runtimeCatalog = null!;
 
     public void AddVideoTrack()
     {
@@ -403,6 +405,18 @@ public class MainWindowViewModel : INotifyPropertyChanged
         SelectedEffect = null;
     }
 
+    public void SaveProject()
+    {
+        _projectPersistenceService.SaveProject(Project);
+    }
+
+    public void LoadProject(string projectDirectory)
+    {
+        Project = _projectPersistenceService.LoadProject(projectDirectory);
+
+        InitializeProjectState();
+    }
+
     public void RefreshPreview()
     {
         PreviewFrame = _previewService.GeneratePreviewFrame(
@@ -413,15 +427,21 @@ public class MainWindowViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(PreviewFrame));
     }
 
-    public MainWindowViewModel()
+    private void InitializeProjectState()
     {
-        // Temporarily generate the test frame.
-        // Temporarily initialize a test project.
+        // Clear the existing ViewModel collections.
+        TimelineTracks.Clear();
+        AudioTracks.Clear();
+        AnimationAssets.Clear();
+        AvailableEffects.Clear();
+        SelectedTracks.Clear();
 
-        Project = _projectInitializer.CreateProject(TestProjectDirectory);
+        SelectedEffect = null;
+        PrimarySelectedTrack = null;
 
-        // Load ScriptPacks for runtime use.
-        _runtimeCatalog = _scriptPackRuntimeService.LoadRuntimeCatalog(Project);
+        // Load ScriptPacks for the current project.
+        _runtimeCatalog =
+            _scriptPackRuntimeService.LoadRuntimeCatalog(Project);
 
         // Generate the initial preview.
         PreviewFrame = _previewService.GeneratePreviewFrame(
@@ -429,9 +449,10 @@ public class MainWindowViewModel : INotifyPropertyChanged
             _runtimeCatalog
         );
 
+        // Load the available effects.
         LoadAvailableEffects();
 
-        // Create a ViewModel for each track already in the project.
+        // Create a ViewModel for each track in the project.
         foreach (var track in Project.Tracks)
         {
             var trackViewModel = new TimelineTrackViewModel(track);
@@ -453,6 +474,138 @@ public class MainWindowViewModel : INotifyPropertyChanged
                 }
             }
         }
+
+        // Reconstruct the ViewModels for saved audio clips.
+        foreach (TimelineAudioClip clip in Project.TimelineAudioClips)
+        {
+            // Find the track containing this audio clip.
+            TimelineTrackViewModel? trackViewModel = null;
+
+            foreach (TimelineTrackViewModel candidate in TimelineTracks)
+            {
+                if (candidate.Track.Id == clip.TrackId)
+                {
+                    trackViewModel = candidate;
+                    break;
+                }
+            }
+
+            if (trackViewModel == null)
+            {
+                throw new InvalidOperationException(
+                    $"Could not find track '{clip.TrackId}' for an audio clip."
+                );
+            }
+
+            // Find the audio asset used by this clip.
+            AudioAsset? audioAsset = null;
+
+            foreach (AudioAsset candidate in Project.AudioAssets)
+            {
+                if (candidate.Id == clip.AudioAssetId)
+                {
+                    audioAsset = candidate;
+                    break;
+                }
+            }
+
+            if (audioAsset == null)
+            {
+                throw new InvalidOperationException(
+                    $"Could not find audio asset '{clip.AudioAssetId}'."
+                );
+            }
+
+            // Recreate the ViewModel and add it to the appropriate track.
+            trackViewModel.AudioClips.Add(
+                new TimelineAudioClipViewModel(
+                    clip,
+                    audioAsset,
+                    Project.FramesPerSecond
+                )
+            );
+        }
+
+        // Reconstruct the ViewModels for saved effect clips.
+        foreach (TimelineEffect effect in Project.TimelineEffects)
+        {
+            // Find the track containing this effect.
+            TimelineTrackViewModel? trackViewModel = null;
+
+            foreach (TimelineTrackViewModel candidate in TimelineTracks)
+            {
+                if (candidate.Track.Id == effect.TrackId)
+                {
+                    trackViewModel = candidate;
+                    break;
+                }
+            }
+
+            if (trackViewModel == null)
+            {
+                throw new InvalidOperationException(
+                    $"Could not find track '{effect.TrackId}' for an effect clip."
+                );
+            }
+
+            // Find the ScriptPack used by this effect.
+            if (!_runtimeCatalog.TryGetPack(
+                effect.PackId,
+                effect.PackVersion,
+                out LoadedScriptPackRuntime? packRuntime) ||
+                packRuntime == null)
+            {
+                throw new InvalidOperationException(
+                    $"Could not find ScriptPack '{effect.PackId}' " +
+                    $"version '{effect.PackVersion}'."
+                );
+            }
+
+            // Find the effect script inside that ScriptPack.
+            LoadedEffectScript? effectScript =
+                packRuntime.EffectCatalog.Effects.Find(candidate =>
+                    string.Equals(
+                        candidate.RelativePath,
+                        effect.EffectScriptPath,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                );
+
+            if (effectScript == null)
+            {
+                throw new InvalidOperationException(
+                    $"Could not find effect script '{effect.EffectScriptPath}'."
+                );
+            }
+
+            // Recreate the ViewModel and add it to the appropriate track.
+            trackViewModel.Effects.Add(
+                new TimelineEffectViewModel(
+                    effect,
+                    effectScript.RelativePath,
+                    Project.FramesPerSecond,
+                    effectScript.Metadata
+                )
+            );
+        }
+
+        // Populate the animation asset collection.
+        foreach (AnimationAsset asset in Project.AnimationAssets)
+        {
+            AnimationAssets.Add(asset);
+        }
+
+        // Notify the UI that the project and preview have changed.
+        OnPropertyChanged(nameof(Project));
+        OnPropertyChanged(nameof(PreviewFrame));
+    }
+
+    public MainWindowViewModel()
+    {
+        // Temporarily initialize a test project.
+        Project = _projectInitializer.CreateProject(TestProjectDirectory);
+
+        InitializeProjectState();
     }
 
     private void OnPropertyChanged(
