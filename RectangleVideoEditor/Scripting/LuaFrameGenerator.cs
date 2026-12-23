@@ -1,6 +1,6 @@
-﻿// Lua scripts can provide decimal values for rectangles x, y, width and height.
-// The LuaFrameGenerator will round all of these using MidpointRounding.AwayFromZero.
-// Lua scripts must still provide an exact palette index in rectangles colorIndex field.
+﻿// Lua scripts can provide decimal values for numeric fields that are converted to integers.
+// The LuaFrameGenerator rounds these values using MidpointRounding.AwayFromZero.
+// Rectangle colorIndex fields must still contain an exact integer palette index.
 
 using System;
 using System.Globalization;
@@ -19,9 +19,9 @@ public class LuaFrameGenerator
     private const int MaximumColorIndex = 3;
 
     /// <summary>
-    /// Generate a FrameData object from a lua script and the current lifetime of this script's event.
+    /// Generates a FrameData object from a Lua script and the current lifetime of this script's event.
     /// </summary>
-    /// <param name="script">A Lua script that returns rectangles.</param>
+    /// <param name="script">A Lua script defining skare.draw() and returning drawing instructions.</param>
     /// <param name="elapsedSeconds">The current lifetime of the Lua script's event</param>
     /// <returns></returns>
     /// <exception cref="ArgumentOutOfRangeException"></exception>
@@ -246,10 +246,10 @@ public class LuaFrameGenerator
             luaContext
         );
 
-        if (results.Length != 1 || results[0] is not LuaTable rectangleTable)
+        if (results.Length != 1 || results[0] is not LuaTable drawingInstructions)
         {
             throw new InvalidOperationException(
-                "The skare.draw() function must return exactly one rectangle table."
+                "The skare.draw() function must return exactly one table containing drawing instructions."
             );
         }
 
@@ -259,12 +259,12 @@ public class LuaFrameGenerator
         int count = 0;
         int maximumIndex = 0;
 
-        foreach (object key in rectangleTable.Keys)
+        foreach (object key in drawingInstructions.Keys)
         {
             // (me) Isn't there a simpler way to check that the value is not numeric?
             if (key is string || key is bool || key is not IConvertible)
                 throw new InvalidOperationException(
-                    "The rectangle table must use sequential numeric indices."
+                    "The drawing-instruction table must use sequential numeric indices."
                 );
 
             double index = Convert.ToDouble(key, CultureInfo.InvariantCulture);
@@ -275,7 +275,7 @@ public class LuaFrameGenerator
                 index > int.MaxValue)
             {
                 throw new InvalidOperationException(
-                    "The rectangle table contains an invalid index."
+                    "The drawing-instruction table contains an invalid index."
                 );
             }
 
@@ -286,7 +286,7 @@ public class LuaFrameGenerator
         if (count != maximumIndex)
         {
             throw new InvalidOperationException(
-                "The rectangle table must not contain missing indices."
+                "The drawing-instruction table must not contain missing indices."
             );
         }
 
@@ -294,7 +294,7 @@ public class LuaFrameGenerator
         // Convert each Lua drawing instruction into a C# drawing command.
         for (int i = 1; i <= maximumIndex; i++)
         {
-            if (rectangleTable[i] is not LuaTable instruction)
+            if (drawingInstructions[i] is not LuaTable instruction)
             {
                 throw new InvalidOperationException(
                     $"Drawing instruction {i} must be a Lua table."
@@ -446,9 +446,9 @@ public class LuaFrameGenerator
     private static int ReadRoundedInteger(
         LuaTable table,
         string field,
-        int rectangleIndex)
+        int instructionIndex)
     {
-        double number = ReadNumber(table, field, rectangleIndex);
+        double number = ReadNumber(table, field, instructionIndex);
 
         double rounded = Math.Round(
             number,
@@ -458,7 +458,7 @@ public class LuaFrameGenerator
         if (rounded < int.MinValue || rounded > int.MaxValue)
         {
             throw new InvalidOperationException(
-                $"Rectangle {rectangleIndex}: field '{field}' " +
+                $"Drawing instruction {instructionIndex}: field '{field}' " +
                 "is outside the valid integer range."
             );
         }
@@ -469,15 +469,14 @@ public class LuaFrameGenerator
     private static int ReadPositiveInteger(
         LuaTable table,
         string field,
-        int rectangleIndex)
+        int instructionIndex)
     {
-        int value = ReadRoundedInteger(table, field, rectangleIndex);
+        int value = ReadRoundedInteger(table, field, instructionIndex);
 
         if (value <= 0)
         {
             throw new InvalidOperationException(
-                $"Rectangle {rectangleIndex}: field '{field}' " +
-                "must be positive after rounding."
+                $"Drawing instruction {instructionIndex}: field '{field}' must be numeric."
             );
         }
 
@@ -488,8 +487,8 @@ public class LuaFrameGenerator
     // one-based wherever the user deals with them (Lua scripts,
     // display names, etc.)
     private static int ReadColorIndex(
-    LuaTable table,
-    int rectangleIndex)
+        LuaTable table,
+        int rectangleIndex)
     {
         double number = ReadNumber(table, "colorIndex", rectangleIndex);
 
@@ -571,7 +570,7 @@ public class LuaFrameGenerator
     private static double ReadNumber(
         LuaTable table,
         string field,
-        int rectangleIndex)
+        int instructionIndex)
     {
         object? value = table[field];
 
@@ -585,7 +584,7 @@ public class LuaFrameGenerator
             float or double or decimal))
         {
             throw new InvalidOperationException(
-                $"Rectangle {rectangleIndex}: field '{field}' must be numeric."
+                $"Rectangle {instructionIndex}: field '{field}' must be numeric."
             );
         }
 
@@ -597,7 +596,7 @@ public class LuaFrameGenerator
         if (!double.IsFinite(number))
         {
             throw new InvalidOperationException(
-                $"Rectangle {rectangleIndex}: field '{field}' " +
+                $"Drawing instruction {instructionIndex}: field '{field}' " +
                 "must be a finite number."
             );
         }
