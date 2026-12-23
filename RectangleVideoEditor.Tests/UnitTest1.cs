@@ -126,6 +126,106 @@ public class ProjectPersistenceTests
         }
     }
 
+    [Fact]
+    public void SaveAndLoadProject_PreservesPaletteColors()
+    {
+        string projectDirectory = Path.Combine(
+            Path.GetTempPath(),
+            Guid.NewGuid().ToString());
+
+        try
+        {
+            var paths = new ProjectPaths(projectDirectory);
+            paths.CreateDirectories();
+
+            var project = new Project
+            {
+                Paths = paths,
+                Palette = new ProjectPalette
+                {
+                    PaletteColors = new[]
+                    {
+                    new ProjectColor(17, 83, 201),
+                    new ProjectColor(255, 128, 0),
+                    new ProjectColor(0, 0, 0)
+                }
+                }
+            };
+
+            var persistenceService = new ProjectPersistenceService();
+
+            persistenceService.SaveProject(project);
+
+            Project loadedProject =
+                persistenceService.LoadProject(projectDirectory);
+
+            Assert.Equal(
+                project.Palette.PaletteColors,
+                loadedProject.Palette.PaletteColors);
+        }
+        finally
+        {
+            if (Directory.Exists(projectDirectory))
+                Directory.Delete(projectDirectory, recursive: true);
+        }
+    }
+
+
+    [Theory]
+    [InlineData("#FF7655", 255, 118, 85)]
+    [InlineData("FF7655", 255, 118, 85)]
+    [InlineData("#000000", 0, 0, 0)]
+    [InlineData("#FFFFFF", 255, 255, 255)]
+    [InlineData("#00FF80", 0, 255, 128)]
+    public void ProjectColor_TryParseHex_ParsesValidColors(
+        string hex,
+        byte red,
+        byte green,
+        byte blue)
+    {
+        bool success = ProjectColor.TryParseHex(
+            hex,
+            out ProjectColor color);
+
+        Assert.True(success);
+        Assert.Equal(new ProjectColor(red, green, blue), color);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("#")]
+    [InlineData("#FFF")]
+    [InlineData("#GGGGGG")]
+    [InlineData("#FF765")]
+    [InlineData("#FF765500")]
+    public void ProjectColor_TryParseHex_RejectsInvalidColors(
+        string hex)
+    {
+        bool success = ProjectColor.TryParseHex(
+            hex,
+            out _);
+
+        Assert.False(success);
+    }
+
+
+    [Theory]
+    [InlineData(255, 118, 85, "#FF7655")]
+    [InlineData(0, 0, 0, "#000000")]
+    [InlineData(255, 255, 255, "#FFFFFF")]
+    [InlineData(0, 255, 128, "#00FF80")]
+    [InlineData(1, 2, 3, "#010203")]
+    public void ProjectColor_ToHexString_ReturnsExpectedHex(
+        byte red,
+        byte green,
+        byte blue,
+        string expected)
+    {
+        var color = new ProjectColor(red, green, blue);
+
+        Assert.Equal(expected, color.ToHexString());
+    }
+
 
     [Fact]
     public void SaveAndLoadProject_PreservesDrawingCommandTypes()

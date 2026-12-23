@@ -1,8 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Drawing;
 using Avalonia.Controls;
-using Avalonia.Media;
 using Avalonia.Controls.Shapes;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using RectangleVideoEditor.Models;
 using RectangleVideoEditor.Validation;
@@ -127,13 +128,20 @@ public class FrameRenderer
             throw new InvalidOperationException("Invalid rectangle color index.");
         }
 
-        var shape = new Rectangle
+
+        ProjectColor color =
+            palette.PaletteColors[rectangle.ColorIndex];
+
+        var shape = new Avalonia.Controls.Shapes.Rectangle
         {
             Width = rectangle.Width,
             Height = rectangle.Height,
 
             Fill = new SolidColorBrush(
-                palette.PaletteColors[rectangle.ColorIndex]
+                Avalonia.Media.Color.FromRgb(
+                    color.Red,
+                    color.Green,
+                    color.Blue)
             )
         };
 

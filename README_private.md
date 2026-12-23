@@ -554,3 +554,14 @@ This snippet was already in `MainWindow.axaml` a while before ChatGPT gave me th
 Meanwhile, in the `Timeline effects` section -> `ItemsControl.ItemTemplat` block (part of the newly-generated code), the exact same `Background` field contains a hardcoded color.
 
 I guess a more premium ChatGPT version would've kept in mind that I wanted to centralize that kind of stuff, but this snippet shows a clear tendency to skip centralization in the free ChatGPT version (~2026.12.20).
+
+---
+
+"projet C# (64)", ctrl+f "_there is no converter for Avalonia.Media.Color_".
+
+In the process of debugging the save/load pipeline, ChatGPT pointed out that, for the rectangle palette -which uses Avalonia colors from `Avalonia.Media.Color`- had JSON serialization break its color values.
+ChatGPT then immediately produced a protocol to make Avalonia colors compatible with JSON serialization.
+
+However, we had originally settled on using Avalonia colors in project palette to keep things simple while developping the app.
+Ultimately, users should be able to color-pick each color in the palette.
+ChatGPT didn't account for that (understandably, it's pretty far in the project scope), and immediately attempted to adjust the system for Avalonia colors without considering that this color format was to be changed eventually.
