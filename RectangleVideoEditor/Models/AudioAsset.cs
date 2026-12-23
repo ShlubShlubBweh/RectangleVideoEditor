@@ -1,5 +1,6 @@
 ﻿
 using System;
+using System.Text.Json.Serialization;
 
 namespace RectangleVideoEditor.Models;
 
@@ -28,6 +29,9 @@ public class AudioAsset
     /// </summary>
     public TimeSpan Duration { get; set; }
 
+    // Doesn't need to be serialized in project save/load,
+    // since this can be reconstructed on load.
+    [JsonIgnore]
     public string DisplayName
     {
         get
