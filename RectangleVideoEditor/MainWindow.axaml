@@ -27,6 +27,20 @@
         <Menu Grid.Row="0"
               Background="{StaticResource PanelBackgroundBrush}">
             <MenuItem Header="_File">
+                <MenuItem Header="_File">
+                    <MenuItem Header="Open Project"
+                        Click="OpenProject_Click" />
+
+                    <MenuItem Header="Save Project"
+                              Click="SaveProject_Click" />
+
+                    <MenuItem Header="Import Audio..."
+                              Click="ImportAudio_Click" />
+
+                    <MenuItem Header="Import Animation..."
+                              Click="ImportAnimation_Click" />
+                </MenuItem>
+
                 <MenuItem Header="Import Audio..."
                           Click="ImportAudio_Click" />
 
