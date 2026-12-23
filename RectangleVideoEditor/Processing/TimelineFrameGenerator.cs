@@ -65,6 +65,34 @@ public class TimelineFrameGenerator
                     continue;
                 }
 
+                System.Diagnostics.Debug.WriteLine(
+    $"Preview frame: {frameNumber}"
+);
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Effect ID: {timelineEffect.Id}"
+                );
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Effect start: {timelineEffect.StartFrame}"
+                );
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Effect duration: {timelineEffect.DurationFrames}"
+                );
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Effect active: {isActive}"
+                );
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Parameter instances: {timelineEffect.ParameterInstances.Count}"
+                );
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Runtime ScriptPacks: {_runtimeCatalog.Count}"
+                );
+
                 // Find the ScriptPack used by this timeline effect.
                 if (!_runtimeCatalog.TryGetPack(
                     timelineEffect.PackId,
@@ -95,6 +123,14 @@ public class TimelineFrameGenerator
                         $"in ScriptPack {timelineEffect.PackId} version {timelineEffect.PackVersion}."
                     );
                 }
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Effect script found: {effectScript.RelativePath}"
+                );
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Declared parameters: {effectScript.Metadata.Parameters.Count}"
+                );
 
                 // Calculate elapsed time since this particular effect began.
                 double elapsedSeconds =
@@ -146,6 +182,10 @@ public class TimelineFrameGenerator
                         evaluatedParameter
                     );
                 }
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Evaluated parameters: {evaluatedParameters.Count}"
+                );
 
                 // Resolve the assets assigned to this timeline effect.
                 var assignedAssets = new Dictionary<string, SpriteAsset>();
@@ -250,6 +290,10 @@ public class TimelineFrameGenerator
                     evaluatedParameters,
                     assignedAssets,
                     context
+                );
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Generated drawing commands: {generatedFrame.Commands.Count}"
                 );
 
                 generatedFrames.Add(generatedFrame);
