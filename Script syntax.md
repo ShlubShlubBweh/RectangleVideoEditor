@@ -45,7 +45,7 @@ A lua table containing the following fields :
 - `.y` : Number, the y position where the rectangle should be drawn. Rounded the same way as `x`.
 - `.width` : Number, must be greater or equal than 1. Rounded the same way as `x`.
 - `.height` : Number, must be greater or equal than 1. Rounded the same way as `x`.
-- `.colorIndex` : Number, must be an integer between `0` and `amount_of_palette_colors - 1`.
+- `.colorIndex` : Number, a valid color index in the rectangle color palette. Must be an integer between `1` (first color) and `amount_of_palette_colors` (last color).
 
 ##### Sprite object
 
@@ -215,17 +215,34 @@ For details on scripts parameters, check "projet C# (55)", from the very top.
 ---
 
 **`skare.draw()` `context` argument**
-_See `Scripting/LuaFrameGenerator.cs`_
 
-luaContext["fps"] = context.Fps;
-luaContext["canvasWidth"] = context.CanvasWidth;
-luaContext["canvasHeight"] = context.CanvasHeight;
-luaContext["currentFrame"] = context.CurrentFrame;
-luaContext["effectFrame"] = context.EffectFrame;
+The `context` argument provides project-wide information to the effect.
 
-context.colors = {
-    { red = 128, green = 128, blue = 128 },
-    { red = 255, green = 255, blue = 255 },
-    { red = 255, green = 0, blue = 0 },
-    { red = 0, green = 0, blue = 255 }
-}
+- `context.fps` : The project's frames per second.
+- `context.canvasWidth` : The project's canvas width.
+- `context.canvasHeight` : The project's canvas height.
+- `context.currentFrame` : The current project frame number.
+- `context.effectFrame` : The current frame number relative to the start of the effect.
+- `context.colors` : A one-based array containing the project's rectangle palette.
+
+Each entry in `context.colors` is a table containing three integer channels:
+- `red` : Red channel, from 0 to 255.
+- `green` : Green channel, from 0 to 255.
+- `blue` : Blue channel, from 0 to 255.
+
+For example:
+
+```lua
+local firstColor = context.colors[1]
+
+print(firstColor.red)
+print(firstColor.green)
+print(firstColor.blue)
+```
+
+---
+
+// Color indexes should be zero-based in C# internals, and
+// one-based wherever the user deals with them (Lua scripts,
+// display names, etc.)
+Aseprite frames are still exceptionally zero-based, because the user might still want to interact with animation metadata.

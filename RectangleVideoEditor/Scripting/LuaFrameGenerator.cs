@@ -484,23 +484,27 @@ public class LuaFrameGenerator
         return value;
     }
 
+    // Color indexes should be zero-based in C# internals, and
+    // one-based wherever the user deals with them (Lua scripts,
+    // display names, etc.)
     private static int ReadColorIndex(
-        LuaTable table,
-        int rectangleIndex)
+    LuaTable table,
+    int rectangleIndex)
     {
         double number = ReadNumber(table, "colorIndex", rectangleIndex);
 
         if (number != Math.Truncate(number) ||
-            number < 0 ||
-            number > MaximumColorIndex)
+            number < 1 ||
+            number > MaximumColorIndex + 1)
         {
             throw new InvalidOperationException(
                 $"Rectangle {rectangleIndex}: field 'colorIndex' " +
-                $"must be an integer between 0 and {MaximumColorIndex}."
+                $"must be an integer between 1 and {MaximumColorIndex + 1}."
             );
         }
 
-        return (int)number;
+        // Convert Lua's one-based index to C#'s zero-based index.
+        return (int)number - 1;
     }
 
 
