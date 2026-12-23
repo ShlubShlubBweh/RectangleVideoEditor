@@ -1,5 +1,4 @@
-﻿using Avalonia.Media;
-
+﻿
 namespace RectangleVideoEditor.Models;
 
 /// <summary>
@@ -7,11 +6,11 @@ namespace RectangleVideoEditor.Models;
 /// </summary>
 public class ProjectPalette
 {
-    public Color[] PaletteColors { get; set; } = new[]
+    public ProjectColor[] PaletteColors { get; set; } = new[]
     {
-        Colors.Gray,
-        Colors.White,
-        Colors.Red,
-        Colors.Blue
+        new ProjectColor(128, 128, 128),
+        new ProjectColor(255, 255, 255),
+        new ProjectColor(255, 0, 0),
+        new ProjectColor(0, 0, 255)
     };
 }
