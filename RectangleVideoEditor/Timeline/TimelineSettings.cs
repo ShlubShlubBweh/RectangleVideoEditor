@@ -20,4 +20,9 @@ public static class TimelineSettings
     /// The height of an individual timeline track.
     /// </summary>
     public const double TrackHeight = 28.0;
+
+    /// <summary>
+    /// The width of the area at each clip edge used to initiate resizing.
+    /// </summary>
+    public const double ClipResizeEdgeWidth = 6.0;
 }

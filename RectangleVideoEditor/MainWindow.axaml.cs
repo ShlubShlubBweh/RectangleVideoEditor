@@ -18,14 +18,30 @@ public partial class MainWindow : Window
 {
     private readonly FrameRenderer _frameRenderer = new();
 
+    /// <summary>
+    /// Describes how an effect clip is being dragged.
+    /// </summary>
+    private enum EffectClipDragMode
+    {
+        Move,
+        ResizeLeft,
+        ResizeRight
+    }
+
     // The effect currently being dragged.
     private TimelineEffectViewModel? _draggedEffect;
 
     // The pointer used for the current drag operation.
     private IPointer? _dragPointer;
 
+    // The operation currently being performed on the effect clip.
+    private EffectClipDragMode _effectClipDragMode;
+
     // The horizontal distance between the pointer and the clip's left edge.
     private double _dragPointerOffsetX;
+
+    // The frame immediately after the clip's original final frame.
+    private int _dragOriginalEndFrame;
 
     // Called whenever the preview viewport size changes.
     private void PreviewViewport_SizeChanged(
@@ -434,8 +450,8 @@ public partial class MainWindow : Window
     }
 
     private void EffectClip_PointerPressed(
-    object? sender,
-    PointerPressedEventArgs e)
+        object? sender,
+        PointerPressedEventArgs e)
     {
         if (sender is not Border border)
             return;
@@ -457,11 +473,46 @@ public partial class MainWindow : Window
         _draggedEffect = effect;
         _dragPointer = e.Pointer;
 
+        // Determine where the pointer was pressed relative to the clip.
+        double clipPointerX = e.GetPosition(border).X;
+
+        // Identify the requested drag operation.
+        if (clipPointerX <= TimelineSettings.ClipResizeEdgeWidth)
+        {
+            _effectClipDragMode = EffectClipDragMode.ResizeLeft;
+        }
+        else if (clipPointerX >=
+            border.Bounds.Width - TimelineSettings.ClipResizeEdgeWidth)
+        {
+            _effectClipDragMode = EffectClipDragMode.ResizeRight;
+        }
+        else
+        {
+            _effectClipDragMode = EffectClipDragMode.Move;
+        }
+
         // Measure the pointer position relative to the stationary timeline workspace.
         double pointerX = e.GetPosition(TimelineWorkspace).X;
 
-        // Preserve the initial distance between the pointer and the clip's left edge.
-        _dragPointerOffsetX = pointerX - effect.Left;
+        // Remember the clip's original right edge.
+        // This remains fixed when resizing the left edge.
+        _dragOriginalEndFrame = effect.StartFrame + effect.DurationFrames;
+
+        // Preserve the pointer's distance from the edge being dragged.
+        if (_effectClipDragMode == EffectClipDragMode.ResizeRight)
+        {
+            _dragPointerOffsetX = pointerX - (effect.Left + effect.Width);
+        }
+        else
+        {
+            _dragPointerOffsetX = pointerX - effect.Left;
+        }
+
+        // Keep the resize cursor visible while the pointer is captured by the workspace.
+        if (_effectClipDragMode != EffectClipDragMode.Move)
+        {
+            TimelineWorkspace.Cursor = new Cursor(StandardCursorType.SizeWestEast);
+        }
 
         // Capture the pointer so we continue receiving events outside the clip.
         e.Pointer.Capture(TimelineWorkspace);
@@ -492,49 +543,90 @@ public partial class MainWindow : Window
         // Get the pointer's current horizontal position in the timeline workspace.
         double pointerX = e.GetPosition(TimelineWorkspace).X;
 
-        // Calculate where the clip's left edge should be.
-        double desiredLeft = pointerX - _dragPointerOffsetX;
+        // Calculate the horizontal position of the edge or body being dragged.
+        double desiredX = pointerX - _dragPointerOffsetX;
 
-        // Convert the pixel position into a frame number.
-        int newStartFrame = (int)Math.Round(
-            desiredLeft / TimelineSettings.BasePixelsPerSecond
+        // Convert the desired position from pixels to a timeline frame.
+        int desiredFrame = (int)Math.Round(
+            desiredX / TimelineSettings.BasePixelsPerSecond
                 * viewModel.Project.FramesPerSecond,
             MidpointRounding.AwayFromZero
         );
 
-        // The timeline cannot start before frame zero.
-        newStartFrame = Math.Max(0, newStartFrame);
-
-        // Update the effect's position.
-        _draggedEffect.StartFrame = newStartFrame;
-
-        // Get the pointer's vertical position in the timeline workspace.
-        double pointerY = e.GetPosition(TimelineWorkspace).Y;
-
-        // Determine which track lane the pointer is over.
-        int trackIndex = (int)Math.Floor(
-            (pointerY - TimelineSettings.RulerHeight)
-            / TimelineSettings.TrackHeight
-        );
-
-        // Only proceed if the pointer is over an existing track.
-        if (trackIndex >= 0 &&
-            trackIndex < viewModel.TimelineTracks.Count)
+        switch (_effectClipDragMode)
         {
-            TimelineTrackViewModel destinationTrack =
-                viewModel.TimelineTracks[trackIndex];
+            case EffectClipDragMode.Move:
+                {
+                    // Move the clip while preserving its duration.
+                    _draggedEffect.StartFrame = Math.Max(0, desiredFrame);
+                    break;
+                }
 
-            // Move the effect if the destination is compatible.
-            viewModel.MoveEffectToTrack(
-                _draggedEffect,
-                destinationTrack
+            case EffectClipDragMode.ResizeLeft:
+                {
+                    // Keep the original right edge fixed.
+                    // The left edge cannot reach or pass that right edge.
+                    int newStartFrame = Math.Clamp(
+                        desiredFrame,
+                        0,
+                        _dragOriginalEndFrame - 1
+                    );
+
+                    _draggedEffect.StartFrame = newStartFrame;
+                    _draggedEffect.DurationFrames =
+                        _dragOriginalEndFrame - newStartFrame;
+
+                    break;
+                }
+
+            case EffectClipDragMode.ResizeRight:
+                {
+                    // Keep the original start frame fixed.
+                    // The duration must remain at least one frame.
+                    int newEndFrame = Math.Max(
+                        desiredFrame,
+                        _draggedEffect.StartFrame + 1
+                    );
+
+                    _draggedEffect.DurationFrames =
+                        newEndFrame - _draggedEffect.StartFrame;
+
+                    break;
+                }
+        }
+
+        // Track transfers are only allowed when moving the clip body.
+        if (_effectClipDragMode == EffectClipDragMode.Move)
+        {
+
+            // Get the pointer's vertical position in the timeline workspace.
+            double pointerY = e.GetPosition(TimelineWorkspace).Y;
+
+            // Determine which track lane the pointer is over.
+            int trackIndex = (int)Math.Floor(
+                (pointerY - TimelineSettings.RulerHeight)
+                / TimelineSettings.TrackHeight
             );
+
+            // Only proceed if the pointer is over an existing track.
+            if (trackIndex >= 0 &&
+                trackIndex < viewModel.TimelineTracks.Count)
+            {
+                TimelineTrackViewModel destinationTrack =
+                    viewModel.TimelineTracks[trackIndex];
+
+                // Move the effect if the destination is compatible.
+                viewModel.MoveEffectToTrack(
+                    _draggedEffect,
+                    destinationTrack
+                );
+            }
         }
     }
 
     private void EffectClip_PointerReleased(
-    object? sender,
-    PointerReleasedEventArgs e)
+        object? sender,
+        PointerReleasedEventArgs e)
     {
         if (_dragPointer != e.Pointer)
             return;
@@ -542,9 +634,38 @@ public partial class MainWindow : Window
         // Release pointer capture.
         e.Pointer.Capture(null);
 
+        // Restore the workspace cursor.
+        TimelineWorkspace.Cursor = null;
+
         // Clear the drag state.
         _draggedEffect = null;
         _dragPointer = null;
+    }
+
+    private void EffectClip_PointerMovedOver(object? sender, PointerEventArgs e)
+    {
+        if (sender is not Border border || _draggedEffect != null)
+        {
+            return;
+        }
+
+        double pointerX = e.GetPosition(border).X;
+
+        bool isOverResizeEdge =
+            pointerX <= TimelineSettings.ClipResizeEdgeWidth
+            || pointerX >= border.Bounds.Width - TimelineSettings.ClipResizeEdgeWidth;
+
+        border.Cursor = isOverResizeEdge
+            ? new Cursor(StandardCursorType.SizeWestEast)
+            : new Cursor(StandardCursorType.Arrow);
+    }
+
+    private void EffectClip_PointerExited(object? sender, PointerEventArgs e)
+    {
+        if (sender is Border border)
+        {
+            border.Cursor = null;
+        }
     }
 
     private void DeleteSelectedEffect_Click(
