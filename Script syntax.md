@@ -246,3 +246,10 @@ print(firstColor.blue)
 // one-based wherever the user deals with them (Lua scripts,
 // display names, etc.)
 Aseprite frames are still exceptionally zero-based, because the user might still want to interact with animation metadata.
+
+---
+
+- An effect is **invalid** if the effect script's metadata or code is malformed.
+- An effect is **not ready** if it features empty asset slots (at the point of this check, the effect is necessarly valid)
+- If any asset assigned to an effect cannot be loaded, this will lead to an **asset resolution error**.
+- An effect is **valid and ready** when its .lua file content is not malformed, and all its required asset slots are filled with valid assets. Only then, the effect is eligible to rendering.

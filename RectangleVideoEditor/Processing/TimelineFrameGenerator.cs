@@ -191,6 +191,9 @@ public class TimelineFrameGenerator
                 // Resolve the assets assigned to this timeline effect.
                 var assignedAssets = new Dictionary<string, SpriteAsset>();
 
+                // An effect is ready to execute only when all required asset slots are assigned.
+                bool areRequiredAssetsAssigned = true;
+
                 // An effect cannot assign an asset to a slot it hasn't declared.
                 foreach (var assignment in timelineEffect.AssetAssignments)
                 {
@@ -219,9 +222,7 @@ public class TimelineFrameGenerator
                         {
                             if (slotMetadata.Required)
                             {
-                                throw new InvalidOperationException(
-                                    $"Required animation asset slot '{slotName}' has no assigned asset."
-                                );
+                                areRequiredAssetsAssigned = false;
                             }
 
                             continue;
@@ -252,16 +253,13 @@ public class TimelineFrameGenerator
                         );
                     }
 
-                    // Check whether an asset has been assigned to this slot.
                     if (!timelineEffect.AssetAssignments.TryGetValue(
                         slotName,
                         out Guid assetId))
                     {
                         if (slotMetadata.Required)
                         {
-                            throw new InvalidOperationException(
-                                $"Required image asset slot '{slotName}' has no assigned asset."
-                            );
+                            areRequiredAssetsAssigned = false;
                         }
 
                         continue;
@@ -280,6 +278,12 @@ public class TimelineFrameGenerator
                     }
 
                     assignedAssets.Add(slotName, spriteAsset);
+                }
+
+                // Do not execute an effect while any required asset slot is empty.
+                if (!areRequiredAssetsAssigned)
+                {
+                    continue;
                 }
 
                 // Execute the Lua script.
