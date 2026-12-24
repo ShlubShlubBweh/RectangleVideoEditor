@@ -644,7 +644,9 @@
                 <Border Name="TimelineWorkspace"
                     Grid.Column="2"
                     Background="{StaticResource TimelineBackgroundBrush}"
-                    ClipToBounds="True">
+                    ClipToBounds="True"
+                    PointerMoved="EffectClip_PointerMoved"
+                    PointerReleased="EffectClip_PointerReleased">
 
                     <StackPanel>
 
@@ -759,8 +761,6 @@
                                                                 CornerRadius="3"
                                                                 Background="{StaticResource EffectClipBackgroundBrush}"
                                                                 PointerPressed="EffectClip_PointerPressed"
-                                                                PointerMoved="EffectClip_PointerMoved"
-                                                                PointerReleased="EffectClip_PointerReleased"
                                                                 Classes.effect-clip="True"
                                                                 Classes.selected="{Binding IsSelected}">
 

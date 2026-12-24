@@ -464,7 +464,7 @@ public partial class MainWindow : Window
         _dragPointerOffsetX = pointerX - effect.Left;
 
         // Capture the pointer so we continue receiving events outside the clip.
-        e.Pointer.Capture(border);
+        e.Pointer.Capture(TimelineWorkspace);
 
         e.Handled = true;
     }
@@ -473,14 +473,18 @@ public partial class MainWindow : Window
         object? sender,
         PointerEventArgs e)
     {
-        if (sender is not Border)
-            return;
-
         if (_draggedEffect == null)
             return;
 
         if (_dragPointer != e.Pointer)
             return;
+
+        // Only move the effect while the left mouse button is held.
+        if (!e.GetCurrentPoint(TimelineWorkspace)
+            .Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
 
         if (DataContext is not MainWindowViewModel viewModel)
             return;
