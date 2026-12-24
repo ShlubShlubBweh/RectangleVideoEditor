@@ -91,6 +91,28 @@ public class EffectAssetSlotViewModel : INotifyPropertyChanged
     public string AssignmentText =>
         HasAssignedAsset ? "Assigned" : "Not assigned";
 
+    /// <summary>
+    /// Adds an asset to this slot's available choices if its type is compatible.
+    /// </summary>
+    public void AddAvailableAsset(SpriteAsset asset)
+    {
+        // Check whether the asset matches this slot's type.
+        if (AssetType == "animation" && asset is not AnimationAsset)
+            return;
+
+        if (AssetType == "image" && asset is AnimationAsset)
+            return;
+
+        // Avoid adding the same asset more than once.
+        foreach (SpriteAsset existingAsset in AvailableAssets)
+        {
+            if (existingAsset.Id == asset.Id)
+                return;
+        }
+
+        AvailableAssets.Add(asset);
+    }
+
     public EffectAssetSlotViewModel(
         TimelineEffect effect,
         string slotId,

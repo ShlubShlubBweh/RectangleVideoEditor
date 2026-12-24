@@ -39,6 +39,9 @@
 
                     <MenuItem Header="Import Animation..."
                               Click="ImportAnimation_Click" />
+
+                    <MenuItem Header="Import Image..."
+                        Click="ImportImage_Click" />
                 </MenuItem>
 
                 <MenuItem Header="Import Audio..."
@@ -46,6 +49,9 @@
 
                 <MenuItem Header="Import Animation..."
                           Click="ImportAnimation_Click" />
+
+                <MenuItem Header="Import Image..."
+                    Click="ImportImage_Click" />
             </MenuItem>
         </Menu>
 
@@ -755,10 +761,22 @@
                                                                     Classes.effect-clip="True"
                                                                     Classes.selected="{Binding IsSelected}">
 
-                                                                <TextBlock Text="{Binding DisplayText}"
-                                                                           Foreground="White"
-                                                                           VerticalAlignment="Center"
-                                                                           HorizontalAlignment="Center"/>
+                                                                <Grid>
+                                                                    <!-- Effect name -->
+                                                                    <TextBlock Text="{Binding DisplayText}"
+                                                                               Foreground="White"
+                                                                               VerticalAlignment="Center"
+                                                                               HorizontalAlignment="Center"/>
+
+                                                                    <!-- Warning indicator for missing required assets -->
+                                                                    <TextBlock Text="!"
+                                                                               IsVisible="{Binding HasMissingRequiredAssets}"
+                                                                               Foreground="Yellow"
+                                                                               FontWeight="Bold"
+                                                                               VerticalAlignment="Center"
+                                                                               HorizontalAlignment="Right"
+                                                                               Margin="0,0,6,0"/>
+                                                                </Grid>
 
                                                             </Border>
 

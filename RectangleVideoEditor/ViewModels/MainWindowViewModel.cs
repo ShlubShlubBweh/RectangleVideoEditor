@@ -205,7 +205,46 @@ public class MainWindowViewModel : INotifyPropertyChanged
         );
 
         Project.AnimationAssets.Add(asset);
+
+        // Update the available choices in every existing effect asset slot.
+        foreach (TimelineTrackViewModel track in TimelineTracks)
+        {
+            foreach (TimelineEffectViewModel effect in track.Effects)
+            {
+                foreach (EffectAssetSlotViewModel assetSlot in effect.AssetSlots)
+                {
+                    assetSlot.AddAvailableAsset(asset);
+                }
+            }
+        }
+
         AnimationAssets.Add(asset);
+
+        return asset;
+    }
+
+    public SpriteAsset ImportImage(string sourceFilePath)
+    {
+        var importer = new SpriteAssetImporter();
+
+        SpriteAsset asset = importer.Import(
+            sourceFilePath,
+            Project
+        );
+
+        Project.SpriteAssets.Add(asset);
+
+        // Update the available choices in every existing effect asset slot.
+        foreach (TimelineTrackViewModel track in TimelineTracks)
+        {
+            foreach (TimelineEffectViewModel effect in track.Effects)
+            {
+                foreach (EffectAssetSlotViewModel assetSlot in effect.AssetSlots)
+                {
+                    assetSlot.AddAvailableAsset(asset);
+                }
+            }
+        }
 
         return asset;
     }
