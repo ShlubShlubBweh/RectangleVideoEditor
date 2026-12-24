@@ -34,6 +34,25 @@ public class TimelineEffectViewModel : INotifyPropertyChanged
     public ObservableCollection<EffectAssetSlotViewModel> AssetSlots
         { get; } = new();
 
+
+    /// <summary>
+    /// Whether at least one required asset slot is unassigned.
+    /// </summary>
+    public bool HasMissingRequiredAssets
+    {
+        get
+        {
+            foreach (EffectAssetSlotViewModel assetSlot in AssetSlots)
+            {
+                if (assetSlot.Required && !assetSlot.HasAssignedAsset)
+                    return true;
+            }
+
+            return false;
+        }
+    }
+
+
     public double Left =>
         Effect.StartFrame / (double)_framesPerSecond * 100.0;
 
@@ -145,14 +164,26 @@ public class TimelineEffectViewModel : INotifyPropertyChanged
                 }
             }
 
-            AssetSlots.Add(
-                new EffectAssetSlotViewModel(
-                    Effect,
-                    assetSlot.Key,
-                    assetSlot.Value,
-                    availableAssets
-                )
+            var assetSlotViewModel = new EffectAssetSlotViewModel(
+                Effect,
+                assetSlot.Key,
+                assetSlot.Value,
+                availableAssets
             );
+
+            assetSlotViewModel.PropertyChanged += OnAssetSlotPropertyChanged;
+
+            AssetSlots.Add(assetSlotViewModel);
+        }
+    }
+
+    private void OnAssetSlotPropertyChanged(
+        object? sender,
+        PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(EffectAssetSlotViewModel.HasAssignedAsset))
+        {
+            OnPropertyChanged(nameof(HasMissingRequiredAssets));
         }
     }
 

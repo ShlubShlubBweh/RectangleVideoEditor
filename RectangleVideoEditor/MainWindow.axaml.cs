@@ -292,6 +292,45 @@ public partial class MainWindow : Window
     }
 
 
+    // Called when clicking the image import option from the menu.
+    private async void ImportImage_Click(
+        object? sender,
+        Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        // Ask the user to select an image file.
+        var imageFiles = await StorageProvider.OpenFilePickerAsync(
+            new FilePickerOpenOptions
+            {
+                Title = "Import Image",
+                AllowMultiple = false,
+                FileTypeFilter = new[]
+                {
+                    new FilePickerFileType("PNG images")
+                    {
+                        Patterns = new[] { "*.png" }
+                    }
+                }
+            }
+        );
+
+        // Stop if the user cancelled.
+        if (imageFiles.Count == 0)
+            return;
+
+        string? imageFilePath = imageFiles[0].TryGetLocalPath();
+
+        if (imageFilePath == null)
+            return;
+
+        // Get the current project ViewModel.
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        // Import the image into the project.
+        viewModel.ImportImage(imageFilePath);
+    }
+
+
     private async void ImportAnimation_Click(
         object? sender,
         Avalonia.Interactivity.RoutedEventArgs e)

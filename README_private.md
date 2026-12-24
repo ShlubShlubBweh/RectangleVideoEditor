@@ -13,11 +13,6 @@ We can eventually simplify back this system once we switch to Lua-comment-based 
 
 ---
 
-Currently, an effect script with an empty effect where `.required = true` is considered invalid.
-Since newly-added effects should necessarly be empty at first (I don't want to have to setup the required assets slots as part of the pipeline of inserting a new effect to the timeline), I'd like to replace this behavior so effects with empty required slots are still runtime-valid, but the program won't execute their `skare.draw()` if any requested slot is empty.
-
----
-
 Currently for parameters, only the parameter itself has a description, not its fields.
 Might update that, but ask ChatGPT first whether it would be worth.
 
@@ -31,11 +26,11 @@ If I require effect parameters to specify a value type for each field, then I mi
 
 ---
 
-Grant Lua scripts access to the palette color values, through `skare.draw(..., context)`
+When the clip UI and effect clip properties UI is more developped, add a symbol on effect clips to indicate when they're missing a required asset. Click on this symbol to open the effect's properties.
 
 ---
 
-When the clip UI and effect clip properties UI is more developped, add a symbol on effect clips to indicate when they're missing a required asset. Click on this symbol to open the effect's properties.
+Add UI interactivity with clip rectangles : For now, dragging, resizing.
 
 # Remarks
 
