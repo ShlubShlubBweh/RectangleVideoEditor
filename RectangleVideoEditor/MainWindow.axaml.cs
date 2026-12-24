@@ -371,6 +371,19 @@ public partial class MainWindow : Window
         viewModel.AddEffectToTimeline(effect);
     }
 
+    private void ClearEffectAssetSlot_Click(
+        object? sender,
+        RoutedEventArgs e)
+    {
+        if (sender is not Button button)
+            return;
+
+        if (button.DataContext is not EffectAssetSlotViewModel assetSlot)
+            return;
+
+        assetSlot.SelectedAsset = null;
+    }
+
     private void EffectClip_PointerPressed(
     object? sender,
     PointerPressedEventArgs e)

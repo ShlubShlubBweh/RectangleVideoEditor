@@ -1,5 +1,6 @@
 ﻿
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -29,6 +30,9 @@ public class TimelineEffectViewModel : INotifyPropertyChanged
     public string PackVersion => Effect.PackVersion;
 
     public string EffectScriptPath => Effect.EffectScriptPath;
+
+    public ObservableCollection<EffectAssetSlotViewModel> AssetSlots
+        { get; } = new();
 
     public double Left =>
         Effect.StartFrame / (double)_framesPerSecond * 100.0;
@@ -89,7 +93,8 @@ public class TimelineEffectViewModel : INotifyPropertyChanged
         TimelineEffect effect,
         string displayName,
         int framesPerSecond,
-        EffectScriptMetadata metadata)
+        EffectScriptMetadata metadata,
+        Project project)
     {
         Effect = effect;
         DisplayName = displayName;
@@ -112,6 +117,40 @@ public class TimelineEffectViewModel : INotifyPropertyChanged
                     parameter.Key,
                     parameter.Value,
                     instance
+                )
+            );
+        }
+
+        // Create a ViewModel for every asset slot declared by the effect.
+        foreach (var assetSlot in Metadata.AssetSlots)
+        {
+            var availableAssets = new List<SpriteAsset>();
+
+            if (assetSlot.Value.AssetType == "image")
+            {
+                // Images must not include animation assets.
+                foreach (SpriteAsset asset in project.SpriteAssets)
+                {
+                    if (asset is not AnimationAsset)
+                    {
+                        availableAssets.Add(asset);
+                    }
+                }
+            }
+            else if (assetSlot.Value.AssetType == "animation")
+            {
+                foreach (AnimationAsset asset in project.AnimationAssets)
+                {
+                    availableAssets.Add(asset);
+                }
+            }
+
+            AssetSlots.Add(
+                new EffectAssetSlotViewModel(
+                    Effect,
+                    assetSlot.Key,
+                    assetSlot.Value,
+                    availableAssets
                 )
             );
         }

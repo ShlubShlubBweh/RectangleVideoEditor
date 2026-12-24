@@ -18,11 +18,6 @@ Since newly-added effects should necessarly be empty at first (I don't want to h
 
 ---
 
-In effect scripts, asset type can only be `"image"` or `"animation"`, but not both.
-Might wanna make that a list, and/or add `"any"`.
-
----
-
 Currently for parameters, only the parameter itself has a description, not its fields.
 Might update that, but ask ChatGPT first whether it would be worth.
 
@@ -37,6 +32,10 @@ If I require effect parameters to specify a value type for each field, then I mi
 ---
 
 Grant Lua scripts access to the palette color values, through `skare.draw(..., context)`
+
+---
+
+When the clip UI and effect clip properties UI is more developped, add a symbol on effect clips to indicate when they're missing a required asset. Click on this symbol to open the effect's properties.
 
 # Remarks
 
@@ -277,6 +276,17 @@ The current effect script parameter pipeline :
 3. `LuaFrameGenerator` converts that information into Lua tables containing .state, .timeSinceKeyframe, and .keyFrames.
 4. Initial parameters receive an empty keyFrames table, while Event and Gradual parameters receive their authored keyframes.
 
+---
+
+In effect scripts, asset type can only be `"image"` or `"animation"`, but not both.
+I thought of adding the possibility to allow multiple asset types for one slot.
+For now, I disagree, because I like the certainty and simplicity of one-type-only.
+
+I find this restraining in the case where a script would somehow need to accept both types in a single, required slot.
+Implementing a system of "requiring either of XY... slots", each slot allowing a different type, would be more tedious than multi-type slots.
+
+However, since asset slots currently only support images and animations, if the user wants a required slot to accept both, then they might as well use an animation-typed asset slot, and turn any image they want into 1-frame animations.
+I find that kinda janky, but reasonable in this tense context.
 
 # Feelings
 
