@@ -10,12 +10,22 @@ using RectangleVideoEditor.Preview;
 using RectangleVideoEditor.Rendering;
 using RectangleVideoEditor.Services.Audio;
 using RectangleVideoEditor.ViewModels;
+using RectangleVideoEditor.Timeline;
 
 namespace RectangleVideoEditor;
 
 public partial class MainWindow : Window
 {
     private readonly FrameRenderer _frameRenderer = new();
+
+    // The effect currently being dragged.
+    private TimelineEffectViewModel? _draggedEffect;
+
+    // The pointer used for the current drag operation.
+    private IPointer? _dragPointer;
+
+    // The horizontal distance between the pointer and the clip's left edge.
+    private double _dragPointerOffsetX;
 
     // Called whenever the preview viewport size changes.
     private void PreviewViewport_SizeChanged(
@@ -436,7 +446,101 @@ public partial class MainWindow : Window
         if (DataContext is not MainWindowViewModel viewModel)
             return;
 
+        // Only begin dragging with the left mouse button.
+        if (!e.GetCurrentPoint(border).Properties.IsLeftButtonPressed)
+            return;
+
+        // Select the effect.
         viewModel.SelectEffect(effect);
+
+        // Remember which effect is being dragged.
+        _draggedEffect = effect;
+        _dragPointer = e.Pointer;
+
+        // Measure the pointer position relative to the stationary timeline workspace.
+        double pointerX = e.GetPosition(TimelineWorkspace).X;
+
+        // Preserve the initial distance between the pointer and the clip's left edge.
+        _dragPointerOffsetX = pointerX - effect.Left;
+
+        // Capture the pointer so we continue receiving events outside the clip.
+        e.Pointer.Capture(border);
+
+        e.Handled = true;
+    }
+
+    private void EffectClip_PointerMoved(
+        object? sender,
+        PointerEventArgs e)
+    {
+        if (sender is not Border)
+            return;
+
+        if (_draggedEffect == null)
+            return;
+
+        if (_dragPointer != e.Pointer)
+            return;
+
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        // Get the pointer's current horizontal position in the timeline workspace.
+        double pointerX = e.GetPosition(TimelineWorkspace).X;
+
+        // Calculate where the clip's left edge should be.
+        double desiredLeft = pointerX - _dragPointerOffsetX;
+
+        // Convert the pixel position into a frame number.
+        int newStartFrame = (int)Math.Round(
+            desiredLeft / TimelineSettings.BasePixelsPerSecond
+                * viewModel.Project.FramesPerSecond,
+            MidpointRounding.AwayFromZero
+        );
+
+        // The timeline cannot start before frame zero.
+        newStartFrame = Math.Max(0, newStartFrame);
+
+        // Update the effect's position.
+        _draggedEffect.StartFrame = newStartFrame;
+
+        // Get the pointer's vertical position in the timeline workspace.
+        double pointerY = e.GetPosition(TimelineWorkspace).Y;
+
+        // Determine which track lane the pointer is over.
+        int trackIndex = (int)Math.Floor(
+            (pointerY - TimelineSettings.RulerHeight)
+            / TimelineSettings.TrackHeight
+        );
+
+        // Only proceed if the pointer is over an existing track.
+        if (trackIndex >= 0 &&
+            trackIndex < viewModel.TimelineTracks.Count)
+        {
+            TimelineTrackViewModel destinationTrack =
+                viewModel.TimelineTracks[trackIndex];
+
+            // Move the effect if the destination is compatible.
+            viewModel.MoveEffectToTrack(
+                _draggedEffect,
+                destinationTrack
+            );
+        }
+    }
+
+    private void EffectClip_PointerReleased(
+    object? sender,
+    PointerReleasedEventArgs e)
+    {
+        if (_dragPointer != e.Pointer)
+            return;
+
+        // Release pointer capture.
+        e.Pointer.Capture(null);
+
+        // Clear the drag state.
+        _draggedEffect = null;
+        _dragPointer = null;
     }
 
     private void DeleteSelectedEffect_Click(
