@@ -365,7 +365,8 @@ public class MainWindowViewModel : INotifyPropertyChanged
             timelineEffect,
             effect.RelativePath,
             Project.FramesPerSecond,
-            effect.Metadata
+            effect.Metadata,
+            Project
         );
 
         // Add it to the corresponding track.
@@ -633,7 +634,8 @@ public class MainWindowViewModel : INotifyPropertyChanged
                     effect,
                     effectScript.RelativePath,
                     Project.FramesPerSecond,
-                    effectScript.Metadata
+                    effectScript.Metadata,
+                    Project
                 )
             );
         }
