@@ -415,6 +415,53 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
     }
 
+    /// <summary>
+    /// Moves an effect from its current track to another video track.
+    /// </summary>
+    public bool MoveEffectToTrack(
+        TimelineEffectViewModel effect,
+        TimelineTrackViewModel destinationTrack)
+    {
+        // Ensure the destination belongs to this project.
+        if (!TimelineTracks.Contains(destinationTrack))
+            return false;
+
+        // Effects can only be placed on video tracks.
+        if (destinationTrack.Track.Type != TimelineTrackType.Video)
+            return false;
+
+        // Find the track currently containing this effect.
+        TimelineTrackViewModel? sourceTrack = null;
+
+        foreach (TimelineTrackViewModel track in TimelineTracks)
+        {
+            if (track.Effects.Contains(effect))
+            {
+                sourceTrack = track;
+                break;
+            }
+        }
+
+        // The effect must already belong to a track.
+        if (sourceTrack == null)
+            return false;
+
+        // Nothing needs to be done if the destination is its current track.
+        if (sourceTrack == destinationTrack)
+            return true;
+
+        // Remove the effect from its current track.
+        sourceTrack.Effects.Remove(effect);
+
+        // Update the underlying project data.
+        effect.Effect.TrackId = destinationTrack.Track.Id;
+
+        // Add the effect to its new track.
+        destinationTrack.Effects.Add(effect);
+
+        return true;
+    }
+
     public void SelectEffect(TimelineEffectViewModel effect)
     {
         // Deselect the previously selected effect.

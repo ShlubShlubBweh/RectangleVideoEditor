@@ -641,9 +641,10 @@
                               ResizeBehavior="PreviousAndNext"/>
 
                 <!-- Timeline workspace -->
-                <Border Grid.Column="2"
-                        Background="{StaticResource TimelineBackgroundBrush}"
-                        ClipToBounds="True">
+                <Border Name="TimelineWorkspace"
+                    Grid.Column="2"
+                    Background="{StaticResource TimelineBackgroundBrush}"
+                    ClipToBounds="True">
 
                     <StackPanel>
 
@@ -753,13 +754,15 @@
                                                         <DataTemplate x:DataType="viewModels:TimelineEffectViewModel">
 
                                                             <Border Width="{Binding Width}"
-                                                                    Height="22"
-                                                                    Margin="0,3"
-                                                                    CornerRadius="3"
-                                                                    Background="{StaticResource EffectClipBackgroundBrush}"
-                                                                    PointerPressed="EffectClip_PointerPressed"
-                                                                    Classes.effect-clip="True"
-                                                                    Classes.selected="{Binding IsSelected}">
+                                                                Height="22"
+                                                                Margin="0,3"
+                                                                CornerRadius="3"
+                                                                Background="{StaticResource EffectClipBackgroundBrush}"
+                                                                PointerPressed="EffectClip_PointerPressed"
+                                                                PointerMoved="EffectClip_PointerMoved"
+                                                                PointerReleased="EffectClip_PointerReleased"
+                                                                Classes.effect-clip="True"
+                                                                Classes.selected="{Binding IsSelected}">
 
                                                                 <Grid>
                                                                     <!-- Effect name -->
@@ -769,6 +772,7 @@
                                                                                HorizontalAlignment="Center"/>
 
                                                                     <!-- Warning indicator for missing required assets -->
+                                                                    <!-- TODO centralize the color, if we do keep that feature -->
                                                                     <TextBlock Text="!"
                                                                                IsVisible="{Binding HasMissingRequiredAssets}"
                                                                                Foreground="Yellow"
