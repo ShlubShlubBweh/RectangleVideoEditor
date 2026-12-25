@@ -721,7 +721,10 @@
                                                                     Height="22"
                                                                     Margin="0,3"
                                                                     CornerRadius="3"
-                                                                    Background="{StaticResource AudioClipBackgroundBrush}">
+                                                                    Background="{StaticResource AudioClipBackgroundBrush}"
+                                                                    PointerPressed="AudioClip_PointerPressed"
+                                                                    PointerMoved="AudioClip_PointerMovedOver"
+                                                                    PointerExited="AudioClip_PointerExited">
 
                                                                 <TextBlock Text="{Binding DisplayText}"
                                                                            Foreground="White"

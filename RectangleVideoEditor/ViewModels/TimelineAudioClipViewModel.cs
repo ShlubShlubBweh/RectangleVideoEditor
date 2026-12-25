@@ -1,30 +1,86 @@
 ﻿
 using System;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using RectangleVideoEditor.Models;
+using RectangleVideoEditor.Timeline;
 
 namespace RectangleVideoEditor.ViewModels;
 
 /// <summary>
 /// Provides the data needed to display one audio clip on the timeline.
 /// </summary>
-public class TimelineAudioClipViewModel
+public class TimelineAudioClipViewModel : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     public TimelineAudioClip Clip { get; }
 
-    // The name of the clip
+    private readonly int _framesPerSecond;
+
+    // The name of the clip.
     public string DisplayName { get; }
 
-    // The duration of the clip, to be used for display purposes (e.g. DisplayText)
-    public string DisplayDuration { get; }
+    // The clip's formatted duration.
+    public string DisplayDuration
+    {
+        get
+        {
+            double durationInSeconds =
+                DurationFrames / (double)_framesPerSecond;
 
-    // Display text (e.g. name withing the clip UI element)
+            TimeSpan duration = TimeSpan.FromSeconds(durationInSeconds);
+
+            return duration.ToString(@"mm\:ss");
+        }
+    }
+
+    // Display text shown inside the clip.
     public string DisplayText => $"{DisplayName} ({DisplayDuration})";
 
-    // The left of the clip rectangle, used to position the viewModel in the timeline canvas.
-    public double Left { get; }
+    // The clip's horizontal position in screen pixels.
+    public double Left =>
+        StartFrame / (double)_framesPerSecond
+        * TimelineSettings.BasePixelsPerSecond;
 
-    // The width of the clip UI element (in screen pixels)
-    public double Width { get; }
+    // The clip's width in screen pixels.
+    public double Width =>
+        DurationFrames / (double)_framesPerSecond
+        * TimelineSettings.BasePixelsPerSecond;
+
+    public int StartFrame
+    {
+        get => Clip.StartFrame;
+
+        set
+        {
+            if (value < 0 || Clip.StartFrame == value)
+                return;
+
+            Clip.StartFrame = value;
+
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(Left));
+        }
+    }
+
+    public int DurationFrames
+    {
+        get => Clip.DurationFrames;
+
+        set
+        {
+            if (value < 1 || Clip.DurationFrames == value)
+                return;
+
+            Clip.DurationFrames = value;
+
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(Width));
+            OnPropertyChanged(nameof(DisplayDuration));
+            OnPropertyChanged(nameof(DisplayText));
+        }
+    }
 
     public TimelineAudioClipViewModel(
         TimelineAudioClip clip,
@@ -33,16 +89,15 @@ public class TimelineAudioClipViewModel
     {
         Clip = clip;
         DisplayName = audioAsset.Name;
+        _framesPerSecond = framesPerSecond;
+    }
 
-        double durationInSeconds =
-            clip.DurationFrames / (double)framesPerSecond;
-        
-        Left = clip.StartFrame / (double)framesPerSecond * 100.0;
-
-        Width = durationInSeconds * 100.0;
-
-        TimeSpan duration = TimeSpan.FromSeconds(durationInSeconds);
-
-        DisplayDuration = duration.ToString(@"mm\:ss");
+    private void OnPropertyChanged(
+        [CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(
+            this,
+            new PropertyChangedEventArgs(propertyName)
+        );
     }
 }

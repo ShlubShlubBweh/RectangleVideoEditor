@@ -31,6 +31,18 @@ public partial class MainWindow : Window
     // The effect currently being dragged.
     private TimelineEffectViewModel? _draggedEffect;
 
+    // The audio clip currently being dragged.
+    private TimelineAudioClipViewModel? _draggedAudioClip;
+
+    // The operation currently being performed on the audio clip.
+    private EffectClipDragMode _audioClipDragMode;
+
+    // The horizontal pointer offset used by the audio clip drag.
+    private double _audioDragPointerOffsetX;
+
+    // The frame immediately after the audio clip's original final frame.
+    private int _audioDragOriginalEndFrame;
+
     // The pointer used for the current drag operation.
     private IPointer? _dragPointer;
 
@@ -449,6 +461,78 @@ public partial class MainWindow : Window
         assetSlot.SelectedAsset = null;
     }
 
+
+    private void AudioClip_PointerPressed(
+        object? sender,
+        PointerPressedEventArgs e)
+    {
+        if (sender is not Border border)
+            return;
+
+        if (border.DataContext is not TimelineAudioClipViewModel audioClip)
+            return;
+
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        // Only begin dragging with the left mouse button.
+        if (!e.GetCurrentPoint(border).Properties.IsLeftButtonPressed)
+            return;
+
+        // Remember which audio clip is being dragged.
+        _draggedAudioClip = audioClip;
+        _dragPointer = e.Pointer;
+
+        // Determine where the pointer was pressed relative to the clip.
+        double clipPointerX = e.GetPosition(border).X;
+
+        // Identify the requested drag operation.
+        if (clipPointerX <= TimelineSettings.ClipResizeEdgeWidth)
+        {
+            _audioClipDragMode = EffectClipDragMode.ResizeLeft;
+        }
+        else if (clipPointerX >=
+            border.Bounds.Width - TimelineSettings.ClipResizeEdgeWidth)
+        {
+            _audioClipDragMode = EffectClipDragMode.ResizeRight;
+        }
+        else
+        {
+            _audioClipDragMode = EffectClipDragMode.Move;
+        }
+
+        // Measure the pointer position relative to the timeline workspace.
+        double pointerX = e.GetPosition(TimelineWorkspace).X;
+
+        // Remember the clip's original right edge.
+        _audioDragOriginalEndFrame =
+            audioClip.StartFrame + audioClip.DurationFrames;
+
+        // Preserve the pointer's distance from the edge being dragged.
+        if (_audioClipDragMode == EffectClipDragMode.ResizeRight)
+        {
+            _audioDragPointerOffsetX =
+                pointerX - (audioClip.Left + audioClip.Width);
+        }
+        else
+        {
+            _audioDragPointerOffsetX = pointerX - audioClip.Left;
+        }
+
+        // Keep the resize cursor visible while the pointer is captured.
+        if (_audioClipDragMode != EffectClipDragMode.Move)
+        {
+            TimelineWorkspace.Cursor =
+                new Cursor(StandardCursorType.SizeWestEast);
+        }
+
+        // Capture the pointer so we continue receiving events outside the clip.
+        e.Pointer.Capture(TimelineWorkspace);
+
+        e.Handled = true;
+    }
+
+
     private void EffectClip_PointerPressed(
         object? sender,
         PointerPressedEventArgs e)
@@ -524,6 +608,100 @@ public partial class MainWindow : Window
         object? sender,
         PointerEventArgs e)
     {
+
+        // Handle audio clip dragging first.
+        if (_draggedAudioClip != null)
+        {
+            if (_dragPointer != e.Pointer)
+                return;
+
+            // Only move the audio clip while the left mouse button is held.
+            if (!e.GetCurrentPoint(TimelineWorkspace)
+                .Properties.IsLeftButtonPressed)
+            {
+                return;
+            }
+
+            if (DataContext is not MainWindowViewModel audioViewModel)
+                return;
+
+            double pointerX = e.GetPosition(TimelineWorkspace).X;
+
+            double desiredX = pointerX - _audioDragPointerOffsetX;
+
+            int desiredFrame = (int)Math.Round(
+                desiredX / TimelineSettings.BasePixelsPerSecond
+                    * audioViewModel.Project.FramesPerSecond,
+                MidpointRounding.AwayFromZero
+            );
+
+            switch (_audioClipDragMode)
+            {
+                case EffectClipDragMode.Move:
+                    {
+                        _draggedAudioClip.StartFrame =
+                            Math.Max(0, desiredFrame);
+
+                        break;
+                    }
+
+                case EffectClipDragMode.ResizeLeft:
+                    {
+                        int newStartFrame = Math.Clamp(
+                            desiredFrame,
+                            0,
+                            _audioDragOriginalEndFrame - 1
+                        );
+
+                        _draggedAudioClip.StartFrame = newStartFrame;
+                        _draggedAudioClip.DurationFrames =
+                            _audioDragOriginalEndFrame - newStartFrame;
+
+                        break;
+                    }
+
+                case EffectClipDragMode.ResizeRight:
+                    {
+                        int newEndFrame = Math.Max(
+                            desiredFrame,
+                            _draggedAudioClip.StartFrame + 1
+                        );
+
+                        _draggedAudioClip.DurationFrames =
+                            newEndFrame - _draggedAudioClip.StartFrame;
+
+                        break;
+                    }
+            }
+
+            // Track transfers are only allowed when moving the clip body.
+            if (_audioClipDragMode == EffectClipDragMode.Move)
+            {
+                double pointerY = e.GetPosition(TimelineWorkspace).Y;
+
+                int trackIndex = (int)Math.Floor(
+                    (pointerY - TimelineSettings.RulerHeight)
+                    / TimelineSettings.TrackHeight
+                );
+
+                if (trackIndex >= 0 &&
+                    trackIndex < audioViewModel.TimelineTracks.Count)
+                {
+                    TimelineTrackViewModel destinationTrack =
+                        audioViewModel.TimelineTracks[trackIndex];
+
+                    audioViewModel.MoveAudioClipToTrack(
+                        _draggedAudioClip,
+                        destinationTrack
+                    );
+                }
+            }
+
+            return;
+        }
+
+
+        // Then handle effect clip dragging.
         if (_draggedEffect == null)
             return;
 
@@ -624,10 +802,28 @@ public partial class MainWindow : Window
         }
     }
 
+
+
     private void EffectClip_PointerReleased(
         object? sender,
         PointerReleasedEventArgs e)
     {
+        // Finish an audio clip drag if one is active.
+        if (_draggedAudioClip != null)
+        {
+            if (_dragPointer != e.Pointer)
+                return;
+
+            e.Pointer.Capture(null);
+
+            TimelineWorkspace.Cursor = null;
+
+            _draggedAudioClip = null;
+            _dragPointer = null;
+
+            return;
+        }
+
         if (_dragPointer != e.Pointer)
             return;
 
@@ -644,7 +840,9 @@ public partial class MainWindow : Window
 
     private void EffectClip_PointerMovedOver(object? sender, PointerEventArgs e)
     {
-        if (sender is not Border border || _draggedEffect != null)
+        if (sender is not Border border ||
+            _draggedEffect != null ||
+            _draggedAudioClip != null)
         {
             return;
         }
