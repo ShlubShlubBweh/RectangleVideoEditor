@@ -762,7 +762,9 @@
                                                                 Background="{StaticResource EffectClipBackgroundBrush}"
                                                                 PointerPressed="EffectClip_PointerPressed"
                                                                 Classes.effect-clip="True"
-                                                                Classes.selected="{Binding IsSelected}">
+                                                                Classes.selected="{Binding IsSelected}"
+                                                                PointerMoved="EffectClip_PointerMovedOver"
+                                                                PointerExited="EffectClip_PointerExited">
 
                                                                 <Grid>
                                                                     <!-- Effect name -->
