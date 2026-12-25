@@ -51,6 +51,10 @@ public class MainWindowViewModel : INotifyPropertyChanged
     // Editable UI representations of the rectangle palette colors.
     public ObservableCollection<PaletteColorViewModel> PaletteColors { get; } = new();
 
+    // All currently selected timeline clips, regardless of their type.
+    public ObservableCollection<ITimelineClipViewModel> SelectedTimelineClips
+    { get; } = new();
+
     private TimelineEffectViewModel? _selectedEffect;
 
     public bool HasSelectedEffect => SelectedEffect != null;
@@ -509,17 +513,34 @@ public class MainWindowViewModel : INotifyPropertyChanged
         return true;
     }
 
-    public void SelectEffect(TimelineEffectViewModel effect)
+    /// <summary>
+    /// Selects a timeline clip, regardless of its type.
+    /// </summary>
+    public void SelectTimelineClip(ITimelineClipViewModel clip)
     {
-        // Deselect the previously selected effect.
-        if (SelectedEffect != null)
+        // Deselect all previously selected timeline clips.
+        foreach (ITimelineClipViewModel selectedClip in SelectedTimelineClips)
         {
-            SelectedEffect.IsSelected = false;
+            selectedClip.IsSelected = false;
         }
 
-        // Select the new effect.
-        SelectedEffect = effect;
-        SelectedEffect.IsSelected = true;
+        SelectedTimelineClips.Clear();
+
+        // Select the new clip.
+        SelectedTimelineClips.Add(clip);
+        clip.IsSelected = true;
+
+        // Keep the effect-specific selection property synchronized.
+        // Selecting an audio clip therefore clears the selected effect.
+        SelectedEffect = clip as TimelineEffectViewModel;
+    }
+
+    /// <summary>
+    /// Selects an effect on the timeline.
+    /// </summary>
+    public void SelectEffect(TimelineEffectViewModel effect)
+    {
+        SelectTimelineClip(effect);
     }
 
     public void DeleteSelectedEffect()
@@ -537,6 +558,9 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
         // Remove the effect from the project data.
         Project.TimelineEffects.Remove(effectToDelete.Effect);
+
+        effectToDelete.IsSelected = false;
+        SelectedTimelineClips.Remove(effectToDelete);
 
         // Clear the selection.
         SelectedEffect = null;
@@ -605,6 +629,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
         AvailableEffects.Clear();
         SelectedTracks.Clear();
         PaletteColors.Clear();
+        SelectedTimelineClips.Clear();
 
         SelectedEffect = null;
         PrimarySelectedTrack = null;

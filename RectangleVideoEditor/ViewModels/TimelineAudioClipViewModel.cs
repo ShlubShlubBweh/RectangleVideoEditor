@@ -10,7 +10,9 @@ namespace RectangleVideoEditor.ViewModels;
 /// <summary>
 /// Provides the data needed to display one audio clip on the timeline.
 /// </summary>
-public class TimelineAudioClipViewModel : INotifyPropertyChanged
+public class TimelineAudioClipViewModel :
+    INotifyPropertyChanged,
+    ITimelineClipViewModel
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -20,6 +22,22 @@ public class TimelineAudioClipViewModel : INotifyPropertyChanged
 
     // The name of the clip.
     public string DisplayName { get; }
+
+    private bool _isSelected;
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+
+        set
+        {
+            if (_isSelected == value)
+                return;
+
+            _isSelected = value;
+            OnPropertyChanged();
+        }
+    }
 
     // The clip's formatted duration.
     public string DisplayDuration
