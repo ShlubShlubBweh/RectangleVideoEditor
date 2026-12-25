@@ -416,6 +416,53 @@ public class MainWindowViewModel : INotifyPropertyChanged
     }
 
     /// <summary>
+    /// Moves an audio clip from its current track to another audio track.
+    /// </summary>
+    public bool MoveAudioClipToTrack(
+        TimelineAudioClipViewModel audioClip,
+        TimelineTrackViewModel destinationTrack)
+    {
+        // Ensure the destination belongs to this project.
+        if (!TimelineTracks.Contains(destinationTrack))
+            return false;
+
+        // Audio clips can only be placed on audio tracks.
+        if (destinationTrack.Track.Type != TimelineTrackType.Audio)
+            return false;
+
+        // Find the track currently containing this audio clip.
+        TimelineTrackViewModel? sourceTrack = null;
+
+        foreach (TimelineTrackViewModel track in TimelineTracks)
+        {
+            if (track.AudioClips.Contains(audioClip))
+            {
+                sourceTrack = track;
+                break;
+            }
+        }
+
+        // The audio clip must already belong to a track.
+        if (sourceTrack == null)
+            return false;
+
+        // Nothing needs to be done if the destination is its current track.
+        if (sourceTrack == destinationTrack)
+            return true;
+
+        // Remove the audio clip from its current track.
+        sourceTrack.AudioClips.Remove(audioClip);
+
+        // Update the underlying project data.
+        audioClip.Clip.TrackId = destinationTrack.Track.Id;
+
+        // Add the audio clip to its new track.
+        destinationTrack.AudioClips.Add(audioClip);
+
+        return true;
+    }
+
+    /// <summary>
     /// Moves an effect from its current track to another video track.
     /// </summary>
     public bool MoveEffectToTrack(
