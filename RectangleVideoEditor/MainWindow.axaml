@@ -645,8 +645,8 @@
                     Grid.Column="2"
                     Background="{StaticResource TimelineBackgroundBrush}"
                     ClipToBounds="True"
-                    PointerMoved="EffectClip_PointerMoved"
-                    PointerReleased="EffectClip_PointerReleased">
+                    PointerMoved="TimelineClip_PointerMoved"
+                    PointerReleased="TimelineClip_PointerReleased">
 
                     <StackPanel>
 
@@ -723,8 +723,8 @@
                                                                     CornerRadius="3"
                                                                     Background="{StaticResource AudioClipBackgroundBrush}"
                                                                     PointerPressed="AudioClip_PointerPressed"
-                                                                    PointerMoved="AudioClip_PointerMovedOver"
-                                                                    PointerExited="AudioClip_PointerExited">
+                                                                    PointerMoved="TimelineClip_PointerMovedOver"
+                                                                    PointerExited="TimelineClip_PointerExited">
 
                                                                 <TextBlock Text="{Binding DisplayText}"
                                                                            Foreground="White"
@@ -766,8 +766,8 @@
                                                                 PointerPressed="EffectClip_PointerPressed"
                                                                 Classes.effect-clip="True"
                                                                 Classes.selected="{Binding IsSelected}"
-                                                                PointerMoved="EffectClip_PointerMovedOver"
-                                                                PointerExited="EffectClip_PointerExited">
+                                                                PointerMoved="TimelineClip_PointerMovedOver"
+                                                                PointerExited="TimelineClip_PointerExited">
 
                                                                 <Grid>
                                                                     <!-- Effect name -->
