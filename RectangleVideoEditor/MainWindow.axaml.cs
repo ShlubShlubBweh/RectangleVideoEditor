@@ -604,7 +604,7 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private void EffectClip_PointerMoved(
+    private void TimelineClip_PointerMoved(
         object? sender,
         PointerEventArgs e)
     {
@@ -625,12 +625,13 @@ public partial class MainWindow : Window
             if (DataContext is not MainWindowViewModel audioViewModel)
                 return;
 
-            double pointerX = e.GetPosition(TimelineWorkspace).X;
+            double audioPointerX = e.GetPosition(TimelineWorkspace).X;
 
-            double desiredX = pointerX - _audioDragPointerOffsetX;
+            double audioDesiredX =
+                audioPointerX - _audioDragPointerOffsetX;
 
-            int desiredFrame = (int)Math.Round(
-                desiredX / TimelineSettings.BasePixelsPerSecond
+            int audioDesiredFrame = (int)Math.Round(
+                audioDesiredX / TimelineSettings.BasePixelsPerSecond
                     * audioViewModel.Project.FramesPerSecond,
                 MidpointRounding.AwayFromZero
             );
@@ -640,7 +641,7 @@ public partial class MainWindow : Window
                 case EffectClipDragMode.Move:
                     {
                         _draggedAudioClip.StartFrame =
-                            Math.Max(0, desiredFrame);
+                            Math.Max(0, audioDesiredFrame);
 
                         break;
                     }
@@ -648,7 +649,7 @@ public partial class MainWindow : Window
                 case EffectClipDragMode.ResizeLeft:
                     {
                         int newStartFrame = Math.Clamp(
-                            desiredFrame,
+                            audioDesiredFrame,
                             0,
                             _audioDragOriginalEndFrame - 1
                         );
@@ -663,7 +664,7 @@ public partial class MainWindow : Window
                 case EffectClipDragMode.ResizeRight:
                     {
                         int newEndFrame = Math.Max(
-                            desiredFrame,
+                            audioDesiredFrame,
                             _draggedAudioClip.StartFrame + 1
                         );
 
@@ -804,7 +805,7 @@ public partial class MainWindow : Window
 
 
 
-    private void EffectClip_PointerReleased(
+    private void TimelineClip_PointerReleased(
         object? sender,
         PointerReleasedEventArgs e)
     {
@@ -838,7 +839,7 @@ public partial class MainWindow : Window
         _dragPointer = null;
     }
 
-    private void EffectClip_PointerMovedOver(object? sender, PointerEventArgs e)
+    private void TimelineClip_PointerMovedOver(object? sender, PointerEventArgs e)
     {
         if (sender is not Border border ||
             _draggedEffect != null ||
@@ -858,7 +859,7 @@ public partial class MainWindow : Window
             : new Cursor(StandardCursorType.Arrow);
     }
 
-    private void EffectClip_PointerExited(object? sender, PointerEventArgs e)
+    private void TimelineClip_PointerExited(object? sender, PointerEventArgs e)
     {
         if (sender is Border border)
         {
