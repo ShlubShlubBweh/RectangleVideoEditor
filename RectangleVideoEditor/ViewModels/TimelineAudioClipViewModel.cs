@@ -39,6 +39,22 @@ public class TimelineAudioClipViewModel :
         }
     }
 
+    private bool _isPrimarySelected;
+
+    public bool IsPrimarySelected
+    {
+        get => _isPrimarySelected;
+
+        set
+        {
+            if (_isPrimarySelected == value)
+                return;
+
+            _isPrimarySelected = value;
+            OnPropertyChanged();
+        }
+    }
+
     // The clip's formatted duration.
     public string DisplayDuration
     {

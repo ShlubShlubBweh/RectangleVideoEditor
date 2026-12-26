@@ -71,7 +71,20 @@ public class MainWindowViewModel : INotifyPropertyChanged
             if (_primarySelectedTimelineClip == value)
                 return;
 
+            // Remove the primary-selection indicator from the previous clip.
+            if (_primarySelectedTimelineClip != null)
+            {
+                _primarySelectedTimelineClip.IsPrimarySelected = false;
+            }
+
             _primarySelectedTimelineClip = value;
+
+            // Give the new primary clip its indicator.
+            if (_primarySelectedTimelineClip != null)
+            {
+                _primarySelectedTimelineClip.IsPrimarySelected = true;
+            }
+
             OnPropertyChanged();
         }
     }
@@ -551,31 +564,42 @@ public class MainWindowViewModel : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// Selects a timeline clip, regardless of its type.
+    /// Selects a timeline clip, optionally extending the current selection.
     /// </summary>
-    public void SelectTimelineClip(ITimelineClipViewModel clip)
+    public void SelectTimelineClip(
+        ITimelineClipViewModel clip,
+        bool extendSelection = false)
     {
-        // Replace the current selection.
-        ClearTimelineClipSelection();
+        // Replace the current selection unless it is being extended.
+        if (!extendSelection)
+        {
+            ClearTimelineClipSelection();
+        }
 
-        // Select the new clip.
-        SelectedTimelineClips.Add(clip);
+        // Add the clip if it isn't already selected.
+        if (!SelectedTimelineClips.Contains(clip))
+        {
+            SelectedTimelineClips.Add(clip);
+        }
+
+        // Ensure the clip is visually selected.
         clip.IsSelected = true;
 
-        // The newly selected clip becomes the primary selection.
+        // The clicked clip becomes the primary selection.
         PrimarySelectedTimelineClip = clip;
 
         // Keep the effect-specific selection property synchronized.
-        // Selecting an audio clip therefore clears the selected effect.
         SelectedEffect = PrimarySelectedTimelineClip as TimelineEffectViewModel;
     }
 
     /// <summary>
     /// Selects an effect on the timeline.
     /// </summary>
-    public void SelectEffect(TimelineEffectViewModel effect)
+    public void SelectEffect(
+    TimelineEffectViewModel effect,
+    bool extendSelection = false)
     {
-        SelectTimelineClip(effect);
+        SelectTimelineClip(effect, extendSelection);
     }
 
     public void DeleteSelectedEffect()

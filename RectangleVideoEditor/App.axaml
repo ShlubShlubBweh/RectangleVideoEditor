@@ -23,7 +23,9 @@
         <SolidColorBrush x:Key="TrackBackgroundBrush" Color="#222222"/>
         <SolidColorBrush x:Key="AlternateTrackBackgroundBrush" Color="#1E1E1E"/>
         <SolidColorBrush x:Key="AudioClipBackgroundBrush" Color="#FF356B91"/>
+        <SolidColorBrush x:Key="AudioClipSelectedBackgroundBrush" Color="#FF679FC5"/>
         <SolidColorBrush x:Key="EffectClipBackgroundBrush" Color="#FF7655A6"/>
+        <SolidColorBrush x:Key="EffectClipSelectedBackgroundBrush" Color="#FFAA8BD8"/>
         <SolidColorBrush x:Key="TimelineClipSelectedBorderBrush" Color="#FFFFFFFF"/>
         <SolidColorBrush x:Key="SelectedTrackBrush" Color="#303F51"/>
         <SolidColorBrush x:Key="PrimarySelectedTrackBrush" Color="#405A78"/>
@@ -71,7 +73,32 @@
                     Value="{DynamicResource ControlStateOnHoverBrush}"/>
         </Style>
 
-        <Style Selector="Border.timeline-clip.selected">
+        <!-- Normal audio clip background -->
+        <Style Selector="Border.timeline-clip.audio-clip">
+            <Setter Property="Background"
+                    Value="{DynamicResource AudioClipBackgroundBrush}"/>
+        </Style>
+
+        <!-- Selected audio clip background -->
+        <Style Selector="Border.timeline-clip.audio-clip.selected">
+            <Setter Property="Background"
+                    Value="{DynamicResource AudioClipSelectedBackgroundBrush}"/>
+        </Style>
+
+        <!-- Normal effect clip background -->
+        <Style Selector="Border.timeline-clip.effect-clip">
+            <Setter Property="Background"
+                    Value="{DynamicResource EffectClipBackgroundBrush}"/>
+        </Style>
+
+        <!-- Selected effect clip background -->
+        <Style Selector="Border.timeline-clip.effect-clip.selected">
+            <Setter Property="Background"
+                    Value="{DynamicResource EffectClipSelectedBackgroundBrush}"/>
+        </Style>
+
+        <!-- Primary selection outline -->
+        <Style Selector="Border.timeline-clip.primary-selected">
             <Setter Property="BorderBrush"
                     Value="{DynamicResource TimelineClipSelectedBorderBrush}"/>
 
