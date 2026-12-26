@@ -28,6 +28,48 @@ public partial class MainWindow : Window
         ResizeRight
     }
 
+    /// <summary>
+    /// Stores the original position of one clip participating in a group drag.
+    /// </summary>
+    private sealed class TimelineClipDragItem
+    {
+        public TimelineAudioClipViewModel? AudioClip { get; }
+
+        public TimelineEffectViewModel? EffectClip { get; }
+
+        public int OriginalStartFrame { get; }
+
+        public TimelineClipDragItem(TimelineAudioClipViewModel clip)
+        {
+            AudioClip = clip;
+            OriginalStartFrame = clip.StartFrame;
+        }
+
+        public TimelineClipDragItem(TimelineEffectViewModel clip)
+        {
+            EffectClip = clip;
+            OriginalStartFrame = clip.StartFrame;
+        }
+
+        public void SetStartFrame(int startFrame)
+        {
+            if (AudioClip != null)
+            {
+                AudioClip.StartFrame = startFrame;
+            }
+            else if (EffectClip != null)
+            {
+                EffectClip.StartFrame = startFrame;
+            }
+        }
+    }
+
+    // The clips participating in the current group drag.
+    private readonly List<TimelineClipDragItem> _draggedTimelineClips = new();
+
+    // The original start frame of the clip used to initiate the group drag.
+    private int _draggedAnchorOriginalStartFrame;
+
     // The effect currently being dragged.
     private TimelineEffectViewModel? _draggedEffectClip;
 
@@ -461,6 +503,64 @@ public partial class MainWindow : Window
         assetSlot.SelectedAsset = null;
     }
 
+    /// <summary>
+    /// Captures the original positions of all selected clips.
+    /// </summary>
+    private void CaptureSelectedTimelineClips(
+        MainWindowViewModel viewModel)
+    {
+        _draggedTimelineClips.Clear();
+
+        foreach (ITimelineClipViewModel clip in viewModel.SelectedTimelineClips)
+        {
+            if (clip is TimelineAudioClipViewModel audioClip)
+            {
+                _draggedTimelineClips.Add(
+                    new TimelineClipDragItem(audioClip)
+                );
+            }
+            else if (clip is TimelineEffectViewModel effectClip)
+            {
+                _draggedTimelineClips.Add(
+                    new TimelineClipDragItem(effectClip)
+                );
+            }
+        }
+    }
+
+    /// <summary>
+    /// Moves every captured clip by the same horizontal frame offset.
+    /// </summary>
+    private void MoveSelectedTimelineClipsHorizontally(
+        int desiredAnchorStartFrame)
+    {
+        if (_draggedTimelineClips.Count == 0)
+            return;
+
+        // Calculate the requested movement relative to the anchor's
+        // original position, rather than its current position.
+        int frameDelta =
+            desiredAnchorStartFrame - _draggedAnchorOriginalStartFrame;
+
+        // Find the earliest original clip position.
+        int earliestStartFrame = _draggedTimelineClips.Min(
+            clip => clip.OriginalStartFrame
+        );
+
+        // Prevent any clip in the group from moving before frame 0.
+        frameDelta = Math.Max(
+            frameDelta,
+            -earliestStartFrame
+        );
+
+        // Apply the same movement to every clip.
+        foreach (TimelineClipDragItem clip in _draggedTimelineClips)
+        {
+            clip.SetStartFrame(
+                clip.OriginalStartFrame + frameDelta
+            );
+        }
+    }
 
     private void AudioClip_PointerPressed(
         object? sender,
@@ -512,6 +612,18 @@ public partial class MainWindow : Window
             extendSelection &&
             _audioClipDragMode == TimelineClipDragMode.Move
         );
+
+        // Capture the selected clips when moving the group.
+        if (_audioClipDragMode == TimelineClipDragMode.Move)
+        {
+            _draggedAnchorOriginalStartFrame = audioClip.StartFrame;
+
+            CaptureSelectedTimelineClips(viewModel);
+        }
+        else
+        {
+            _draggedTimelineClips.Clear();
+        }
 
         // Measure the pointer position relative to the timeline workspace.
         double pointerX = e.GetPosition(TimelineWorkspace).X;
@@ -596,6 +708,18 @@ public partial class MainWindow : Window
             _effectClipDragMode == TimelineClipDragMode.Move
         );
 
+        // Capture the selected clips when moving the group.
+        if (_effectClipDragMode == TimelineClipDragMode.Move)
+        {
+            _draggedAnchorOriginalStartFrame = effect.StartFrame;
+
+            CaptureSelectedTimelineClips(viewModel);
+        }
+        else
+        {
+            _draggedTimelineClips.Clear();
+        }
+
         // Measure the pointer position relative to the stationary timeline workspace.
         double pointerX = e.GetPosition(TimelineWorkspace).X;
 
@@ -661,8 +785,9 @@ public partial class MainWindow : Window
             {
                 case TimelineClipDragMode.Move:
                     {
-                        _draggedAudioClip.StartFrame =
-                            Math.Max(0, audioDesiredFrame);
+                        MoveSelectedTimelineClipsHorizontally(
+                            audioDesiredFrame
+                        );
 
                         break;
                     }
@@ -757,8 +882,10 @@ public partial class MainWindow : Window
         {
             case TimelineClipDragMode.Move:
                 {
-                    // Move the clip while preserving its duration.
-                    _draggedEffectClip.StartFrame = Math.Max(0, desiredFrame);
+                    MoveSelectedTimelineClipsHorizontally(
+                        desiredFrame
+                    );
+
                     break;
                 }
 
@@ -842,6 +969,7 @@ public partial class MainWindow : Window
 
             _draggedAudioClip = null;
             _dragPointer = null;
+            _draggedTimelineClips.Clear();
 
             return;
         }
@@ -858,6 +986,7 @@ public partial class MainWindow : Window
         // Clear the drag state.
         _draggedEffectClip = null;
         _dragPointer = null;
+        _draggedTimelineClips.Clear();
     }
 
     private void TimelineClip_PointerMovedOver(object? sender, PointerEventArgs e)
