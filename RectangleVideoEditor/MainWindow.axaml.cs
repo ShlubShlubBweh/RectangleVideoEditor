@@ -1,16 +1,17 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Diagnostics;
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using RectangleVideoEditor.Models;
 using RectangleVideoEditor.Preview;
 using RectangleVideoEditor.Rendering;
 using RectangleVideoEditor.Services.Audio;
-using RectangleVideoEditor.ViewModels;
 using RectangleVideoEditor.Timeline;
+using RectangleVideoEditor.ViewModels;
 
 namespace RectangleVideoEditor;
 
@@ -34,33 +35,35 @@ public partial class MainWindow : Window
     private sealed class TimelineClipDragItem
     {
         public TimelineAudioClipViewModel? AudioClip { get; }
-
         public TimelineEffectViewModel? EffectClip { get; }
 
         public int OriginalStartFrame { get; }
+        public int OriginalTrackIndex { get; }
 
-        public TimelineClipDragItem(TimelineAudioClipViewModel clip)
+        public TimelineClipDragItem(
+            TimelineAudioClipViewModel clip,
+            int originalTrackIndex)
         {
             AudioClip = clip;
             OriginalStartFrame = clip.StartFrame;
+            OriginalTrackIndex = originalTrackIndex;
         }
 
-        public TimelineClipDragItem(TimelineEffectViewModel clip)
+        public TimelineClipDragItem(
+            TimelineEffectViewModel clip,
+            int originalTrackIndex)
         {
             EffectClip = clip;
             OriginalStartFrame = clip.StartFrame;
+            OriginalTrackIndex = originalTrackIndex;
         }
 
         public void SetStartFrame(int startFrame)
         {
             if (AudioClip != null)
-            {
                 AudioClip.StartFrame = startFrame;
-            }
             else if (EffectClip != null)
-            {
                 EffectClip.StartFrame = startFrame;
-            }
         }
     }
 
@@ -69,6 +72,8 @@ public partial class MainWindow : Window
 
     // The original start frame of the clip used to initiate the group drag.
     private int _draggedAnchorOriginalStartFrame;
+
+    private int _draggedAnchorOriginalTrackIndex;
 
     // The effect currently being dragged.
     private TimelineEffectViewModel? _draggedEffectClip;
@@ -503,30 +508,303 @@ public partial class MainWindow : Window
         assetSlot.SelectedAsset = null;
     }
 
+    private int FindTimelineTrackIndex(
+        MainWindowViewModel viewModel,
+        ITimelineClipViewModel clip)
+    {
+        for (int i = 0; i < viewModel.TimelineTracks.Count; i++)
+        {
+            TimelineTrackViewModel track = viewModel.TimelineTracks[i];
+
+            if (clip is TimelineAudioClipViewModel audioClip &&
+                track.AudioClips.Contains(audioClip))
+            {
+                return i;
+            }
+
+            if (clip is TimelineEffectViewModel effectClip &&
+                track.Effects.Contains(effectClip))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
     /// <summary>
     /// Captures the original positions of all selected clips.
     /// </summary>
     private void CaptureSelectedTimelineClips(
-        MainWindowViewModel viewModel)
+    MainWindowViewModel viewModel)
     {
         _draggedTimelineClips.Clear();
 
         foreach (ITimelineClipViewModel clip in viewModel.SelectedTimelineClips)
         {
+            int originalTrackIndex =
+                FindTimelineTrackIndex(viewModel, clip);
+
+            if (originalTrackIndex < 0)
+                continue;
+
             if (clip is TimelineAudioClipViewModel audioClip)
             {
                 _draggedTimelineClips.Add(
-                    new TimelineClipDragItem(audioClip)
+                    new TimelineClipDragItem(
+                        audioClip,
+                        originalTrackIndex
+                    )
                 );
             }
             else if (clip is TimelineEffectViewModel effectClip)
             {
                 _draggedTimelineClips.Add(
-                    new TimelineClipDragItem(effectClip)
+                    new TimelineClipDragItem(
+                        effectClip,
+                        originalTrackIndex
+                    )
                 );
             }
         }
     }
+
+    private bool MoveSelectedTimelineClipsBetweenTracks(
+        MainWindowViewModel viewModel,
+        int newAnchorTrackIndex)
+    {
+        if (_draggedTimelineClips.Count == 0)
+            return false;
+
+        // Find the dragged clip among the captured selection.
+        TimelineClipDragItem? anchorItem =
+            _draggedTimelineClips.FirstOrDefault(
+                clip => clip.OriginalTrackIndex ==
+                        _draggedAnchorOriginalTrackIndex
+            );
+
+        if (anchorItem == null)
+            return false;
+
+        int trackCount = viewModel.TimelineTracks.Count;
+
+        // The anchor destination must be valid and compatible
+        // with the dragged clip.
+        if (newAnchorTrackIndex < 0 ||
+            newAnchorTrackIndex >= trackCount)
+        {
+            return false;
+        }
+
+        TimelineTrackType anchorTrackType =
+            anchorItem.AudioClip != null
+                ? TimelineTrackType.Audio
+                : TimelineTrackType.Video;
+
+        if (viewModel.TimelineTracks[newAnchorTrackIndex].Track.Type
+            != anchorTrackType)
+        {
+            return false;
+        }
+
+        // Each plan contains one original-track group and its
+        // calculated destination.
+        var transferPlans =
+            new List<(List<TimelineClipDragItem> Clips, int DestinationIndex)>();
+
+        // Group clips by their original track.
+        var groups = _draggedTimelineClips
+            .GroupBy(clip => clip.OriginalTrackIndex)
+            .ToList();
+
+        // First, calculate every destination without moving anything.
+        foreach (var group in groups)
+        {
+            List<TimelineClipDragItem> groupClips = group.ToList();
+
+            TimelineClipDragItem firstClip = groupClips[0];
+
+            TimelineTrackType requiredTrackType =
+                firstClip.AudioClip != null
+                    ? TimelineTrackType.Audio
+                    : TimelineTrackType.Video;
+
+            int destinationIndex;
+
+            if (group.Key == _draggedAnchorOriginalTrackIndex)
+            {
+                // The anchor group follows the dragged clip directly.
+                destinationIndex = newAnchorTrackIndex;
+            }
+            else
+            {
+                int originalOffset =
+                    group.Key - _draggedAnchorOriginalTrackIndex;
+
+                destinationIndex = FindGroupDestinationTrackIndex(
+                    viewModel,
+                    newAnchorTrackIndex,
+                    originalOffset,
+                    requiredTrackType
+                );
+            }
+
+            // If any group has no valid destination, abort the
+            // entire transfer before moving anything.
+            if (destinationIndex < 0)
+                return false;
+
+            // Make sure every clip still belongs to a timeline track.
+            foreach (TimelineClipDragItem clip in groupClips)
+            {
+                if (clip.AudioClip != null &&
+                    FindTimelineTrackIndex(viewModel, clip.AudioClip) < 0)
+                {
+                    return false;
+                }
+
+                if (clip.EffectClip != null &&
+                    FindTimelineTrackIndex(viewModel, clip.EffectClip) < 0)
+                {
+                    return false;
+                }
+            }
+
+            transferPlans.Add((groupClips, destinationIndex));
+        }
+
+        // All destinations are now planned. We can safely perform
+        // the transfers.
+        foreach (var plan in transferPlans)
+        {
+            TimelineTrackViewModel destinationTrack =
+                viewModel.TimelineTracks[plan.DestinationIndex];
+
+            foreach (TimelineClipDragItem clip in plan.Clips)
+            {
+                int currentTrackIndex;
+
+                if (clip.AudioClip != null)
+                {
+                    currentTrackIndex =
+                        FindTimelineTrackIndex(viewModel, clip.AudioClip);
+
+                    if (currentTrackIndex == plan.DestinationIndex)
+                        continue;
+
+                    if (!viewModel.MoveAudioClipToTrack(
+                        clip.AudioClip,
+                        destinationTrack))
+                    {
+                        return false;
+                    }
+                }
+                else if (clip.EffectClip != null)
+                {
+                    currentTrackIndex =
+                        FindTimelineTrackIndex(viewModel, clip.EffectClip);
+
+                    if (currentTrackIndex == plan.DestinationIndex)
+                        continue;
+
+                    if (!viewModel.MoveEffectToTrack(
+                        clip.EffectClip,
+                        destinationTrack))
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private int FindGroupDestinationTrackIndex(
+        MainWindowViewModel viewModel,
+        int newAnchorTrackIndex,
+        int originalOffset,
+        TimelineTrackType requiredTrackType)
+    {
+        int trackCount = viewModel.TimelineTracks.Count;
+
+        bool IsCompatible(int index)
+        {
+            return index >= 0 &&
+                   index < trackCount &&
+                   viewModel.TimelineTracks[index].Track.Type == requiredTrackType;
+        }
+
+        int preferredIndex = newAnchorTrackIndex + originalOffset;
+
+        // Step 1: Try the exact preferred destination.
+        if (IsCompatible(preferredIndex))
+            return preferredIndex;
+
+        if (originalOffset > 0)
+        {
+            // Step 2: Search toward the anchor.
+            for (int i = preferredIndex - 1;
+                 i > newAnchorTrackIndex;
+                 i--)
+            {
+                if (IsCompatible(i))
+                    return i;
+            }
+
+            // Step 3: Search the remaining tracks on the
+            // original offset side, moving away from the anchor.
+            for (int i = preferredIndex + 1;
+                 i < trackCount;
+                 i++)
+            {
+                if (IsCompatible(i))
+                    return i;
+            }
+
+            // Step 4: Search the opposite side of the anchor.
+            for (int i = newAnchorTrackIndex - 1;
+                 i >= 0;
+                 i--)
+            {
+                if (IsCompatible(i))
+                    return i;
+            }
+        }
+        else if (originalOffset < 0)
+        {
+            // Step 2: Search toward the anchor.
+            for (int i = preferredIndex + 1;
+                 i < newAnchorTrackIndex;
+                 i++)
+            {
+                if (IsCompatible(i))
+                    return i;
+            }
+
+            // Step 3: Search the remaining tracks on the
+            // original offset side, moving away from the anchor.
+            for (int i = preferredIndex - 1;
+                 i >= 0;
+                 i--)
+            {
+                if (IsCompatible(i))
+                    return i;
+            }
+
+            // Step 4: Search the opposite side of the anchor.
+            for (int i = newAnchorTrackIndex + 1;
+                 i < trackCount;
+                 i++)
+            {
+                if (IsCompatible(i))
+                    return i;
+            }
+        }
+
+        return -1;
+    }
+
 
     /// <summary>
     /// Moves every captured clip by the same horizontal frame offset.
@@ -617,6 +895,9 @@ public partial class MainWindow : Window
         if (_audioClipDragMode == TimelineClipDragMode.Move)
         {
             _draggedAnchorOriginalStartFrame = audioClip.StartFrame;
+
+            _draggedAnchorOriginalTrackIndex =
+                FindTimelineTrackIndex(viewModel, audioClip);
 
             CaptureSelectedTimelineClips(viewModel);
         }
@@ -712,6 +993,9 @@ public partial class MainWindow : Window
         if (_effectClipDragMode == TimelineClipDragMode.Move)
         {
             _draggedAnchorOriginalStartFrame = effect.StartFrame;
+
+            _draggedAnchorOriginalTrackIndex =
+                FindTimelineTrackIndex(viewModel, effect);
 
             CaptureSelectedTimelineClips(viewModel);
         }
