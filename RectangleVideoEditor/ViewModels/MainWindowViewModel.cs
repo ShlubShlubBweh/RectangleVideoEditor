@@ -57,6 +57,25 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
     private TimelineEffectViewModel? _selectedEffect;
 
+    private ITimelineClipViewModel? _primarySelectedTimelineClip;
+
+    /// <summary>
+    /// The primary clip in the current timeline selection.
+    /// </summary>
+    public ITimelineClipViewModel? PrimarySelectedTimelineClip
+    {
+        get => _primarySelectedTimelineClip;
+
+        private set
+        {
+            if (_primarySelectedTimelineClip == value)
+                return;
+
+            _primarySelectedTimelineClip = value;
+            OnPropertyChanged();
+        }
+    }
+
     public bool HasSelectedEffect => SelectedEffect != null;
 
     public bool HasNoSelectedEffect => SelectedEffect == null;
@@ -514,11 +533,11 @@ public class MainWindowViewModel : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// Selects a timeline clip, regardless of its type.
+    /// Clears the selection of all timeline clips.
     /// </summary>
-    public void SelectTimelineClip(ITimelineClipViewModel clip)
+    public void ClearTimelineClipSelection()
     {
-        // Deselect all previously selected timeline clips.
+        // Deselect every currently selected clip.
         foreach (ITimelineClipViewModel selectedClip in SelectedTimelineClips)
         {
             selectedClip.IsSelected = false;
@@ -526,13 +545,29 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
         SelectedTimelineClips.Clear();
 
+        // Clear the effect-specific selection property as well.
+        PrimarySelectedTimelineClip = null;
+        SelectedEffect = null;
+    }
+
+    /// <summary>
+    /// Selects a timeline clip, regardless of its type.
+    /// </summary>
+    public void SelectTimelineClip(ITimelineClipViewModel clip)
+    {
+        // Replace the current selection.
+        ClearTimelineClipSelection();
+
         // Select the new clip.
         SelectedTimelineClips.Add(clip);
         clip.IsSelected = true;
 
+        // The newly selected clip becomes the primary selection.
+        PrimarySelectedTimelineClip = clip;
+
         // Keep the effect-specific selection property synchronized.
         // Selecting an audio clip therefore clears the selected effect.
-        SelectedEffect = clip as TimelineEffectViewModel;
+        SelectedEffect = PrimarySelectedTimelineClip as TimelineEffectViewModel;
     }
 
     /// <summary>
@@ -559,11 +594,8 @@ public class MainWindowViewModel : INotifyPropertyChanged
         // Remove the effect from the project data.
         Project.TimelineEffects.Remove(effectToDelete.Effect);
 
-        effectToDelete.IsSelected = false;
-        SelectedTimelineClips.Remove(effectToDelete);
-
         // Clear the selection.
-        SelectedEffect = null;
+        ClearTimelineClipSelection();
     }
 
     /// <summary>
@@ -629,9 +661,9 @@ public class MainWindowViewModel : INotifyPropertyChanged
         AvailableEffects.Clear();
         SelectedTracks.Clear();
         PaletteColors.Clear();
-        SelectedTimelineClips.Clear();
+        
+        ClearTimelineClipSelection();
 
-        SelectedEffect = null;
         PrimarySelectedTrack = null;
 
         // Create a ViewModel for each color in the project palette.
