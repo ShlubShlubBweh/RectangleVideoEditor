@@ -724,7 +724,9 @@
                                                                     Background="{StaticResource AudioClipBackgroundBrush}"
                                                                     PointerPressed="AudioClip_PointerPressed"
                                                                     PointerMoved="TimelineClip_PointerMovedOver"
-                                                                    PointerExited="TimelineClip_PointerExited">
+                                                                    PointerExited="TimelineClip_PointerExited"
+                                                                    Classes.timeline-clip="True"
+                                                                    Classes.selected="{Binding IsSelected}">
 
                                                                 <TextBlock Text="{Binding DisplayText}"
                                                                            Foreground="White"
@@ -765,6 +767,7 @@
                                                                 Background="{StaticResource EffectClipBackgroundBrush}"
                                                                 PointerPressed="EffectClip_PointerPressed"
                                                                 Classes.effect-clip="True"
+                                                                Classes.timeline-clip="True"
                                                                 Classes.selected="{Binding IsSelected}"
                                                                 PointerMoved="TimelineClip_PointerMovedOver"
                                                                 PointerExited="TimelineClip_PointerExited">

@@ -24,7 +24,7 @@
         <SolidColorBrush x:Key="AlternateTrackBackgroundBrush" Color="#1E1E1E"/>
         <SolidColorBrush x:Key="AudioClipBackgroundBrush" Color="#FF356B91"/>
         <SolidColorBrush x:Key="EffectClipBackgroundBrush" Color="#FF7655A6"/>
-        <SolidColorBrush x:Key="EffectClipSelectedBorderBrush" Color="#FFFFFFFF"/>
+        <SolidColorBrush x:Key="TimelineClipSelectedBorderBrush" Color="#FFFFFFFF"/>
         <SolidColorBrush x:Key="SelectedTrackBrush" Color="#303F51"/>
         <SolidColorBrush x:Key="PrimarySelectedTrackBrush" Color="#405A78"/>
 
@@ -71,9 +71,9 @@
                     Value="{DynamicResource ControlStateOnHoverBrush}"/>
         </Style>
 
-        <Style Selector="Border.effect-clip.selected">
+        <Style Selector="Border.timeline-clip.selected">
             <Setter Property="BorderBrush"
-                    Value="{DynamicResource EffectClipSelectedBorderBrush}"/>
+                    Value="{DynamicResource TimelineClipSelectedBorderBrush}"/>
 
             <Setter Property="BorderThickness"
                     Value="2"/>
