@@ -475,8 +475,12 @@ public partial class MainWindow : Window
         if (DataContext is not MainWindowViewModel viewModel)
             return;
 
+        // Check whether Shift is currently held.
+        bool extendSelection =
+            (e.KeyModifiers & KeyModifiers.Shift) != 0;
+
         // Select the audio clip.
-        viewModel.SelectTimelineClip(audioClip);
+        viewModel.SelectTimelineClip(audioClip, extendSelection);
 
         // Only begin dragging with the left mouse button.
         if (!e.GetCurrentPoint(border).Properties.IsLeftButtonPressed)
@@ -553,8 +557,12 @@ public partial class MainWindow : Window
         if (!e.GetCurrentPoint(border).Properties.IsLeftButtonPressed)
             return;
 
+        // Check whether Shift is currently held.
+        bool extendSelection =
+            (e.KeyModifiers & KeyModifiers.Shift) != 0;
+
         // Select the effect.
-        viewModel.SelectEffect(effect);
+        viewModel.SelectTimelineClip(effect, extendSelection);
 
         // Remember which effect is being dragged.
         _draggedEffectClip = effect;

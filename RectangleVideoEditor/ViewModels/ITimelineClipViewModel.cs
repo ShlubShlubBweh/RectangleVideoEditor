@@ -6,4 +6,6 @@
 public interface ITimelineClipViewModel
 {
     bool IsSelected { get; set; }
+
+    bool IsPrimarySelected { get; set; }
 }
