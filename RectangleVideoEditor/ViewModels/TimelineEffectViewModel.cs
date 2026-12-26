@@ -11,7 +11,9 @@ namespace RectangleVideoEditor.ViewModels;
 /// <summary>
 /// Provides the data needed to display one effect on the timeline.
 /// </summary>
-public class TimelineEffectViewModel : INotifyPropertyChanged
+public class TimelineEffectViewModel :
+    INotifyPropertyChanged,
+    ITimelineClipViewModel
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
