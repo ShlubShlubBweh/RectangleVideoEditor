@@ -475,13 +475,6 @@ public partial class MainWindow : Window
         if (DataContext is not MainWindowViewModel viewModel)
             return;
 
-        // Check whether Shift is currently held.
-        bool extendSelection =
-            (e.KeyModifiers & KeyModifiers.Shift) != 0;
-
-        // Select the audio clip.
-        viewModel.SelectTimelineClip(audioClip, extendSelection);
-
         // Only begin dragging with the left mouse button.
         if (!e.GetCurrentPoint(border).Properties.IsLeftButtonPressed)
             return;
@@ -507,6 +500,18 @@ public partial class MainWindow : Window
         {
             _audioClipDragMode = TimelineClipDragMode.Move;
         }
+
+        // Check whether Shift is currently held.
+        bool extendSelection =
+            (e.KeyModifiers & KeyModifiers.Shift) != 0;
+
+        // Resizing always selects only the grabbed clip.
+        // Moving the body can extend the current selection.
+        viewModel.SelectTimelineClip(
+            audioClip,
+            extendSelection &&
+            _audioClipDragMode == TimelineClipDragMode.Move
+        );
 
         // Measure the pointer position relative to the timeline workspace.
         double pointerX = e.GetPosition(TimelineWorkspace).X;
@@ -557,13 +562,6 @@ public partial class MainWindow : Window
         if (!e.GetCurrentPoint(border).Properties.IsLeftButtonPressed)
             return;
 
-        // Check whether Shift is currently held.
-        bool extendSelection =
-            (e.KeyModifiers & KeyModifiers.Shift) != 0;
-
-        // Select the effect.
-        viewModel.SelectTimelineClip(effect, extendSelection);
-
         // Remember which effect is being dragged.
         _draggedEffectClip = effect;
         _dragPointer = e.Pointer;
@@ -585,6 +583,18 @@ public partial class MainWindow : Window
         {
             _effectClipDragMode = TimelineClipDragMode.Move;
         }
+
+        // Check whether Shift is currently held.
+        bool extendSelection =
+            (e.KeyModifiers & KeyModifiers.Shift) != 0;
+
+        // Resizing always selects only the grabbed clip.
+        // Moving the body can extend the current selection.
+        viewModel.SelectTimelineClip(
+            effect,
+            extendSelection &&
+            _effectClipDragMode == TimelineClipDragMode.Move
+        );
 
         // Measure the pointer position relative to the stationary timeline workspace.
         double pointerX = e.GetPosition(TimelineWorkspace).X;
