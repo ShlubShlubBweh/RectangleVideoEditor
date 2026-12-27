@@ -76,7 +76,8 @@ public class TimelineAudioClipViewModel :
 
     // The clip's horizontal position in timeline content pixels.
     public double Left =>
-        _timelineViewport.GetContentPixelPositionForFrame(StartFrame);
+        _timelineViewport.GetContentPixelPositionForFrame(StartFrame)
+            - _timelineViewport.HorizontalScrollOffsetPixels;
 
     // The clip's width in pixels.
     public double Width =>
@@ -139,6 +140,11 @@ public class TimelineAudioClipViewModel :
         {
             OnPropertyChanged(nameof(Left));
             OnPropertyChanged(nameof(Width));
+        }
+
+        if (e.PropertyName == nameof(TimelineViewportState.HorizontalScrollOffsetPixels))
+        {
+            OnPropertyChanged(nameof(Left));
         }
     }
 

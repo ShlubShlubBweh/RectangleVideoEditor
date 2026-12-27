@@ -16,7 +16,7 @@ public class TimelineViewportState : INotifyPropertyChanged
     /// <summary>
     /// The default timeline boundary, measured in frames.
     /// </summary>
-    public const int DefaultMaximumTimelineFrame = 59;
+    public const int DefaultMaximumTimelineFrame = 60;
 
     private int _timelineCursorFrame;
 
@@ -58,6 +58,9 @@ public class TimelineViewportState : INotifyPropertyChanged
 
             _pixelsPerFrame = value;
             OnPropertyChanged();
+
+            OnPropertyChanged(nameof(ContentWidthPixels));
+            OnPropertyChanged(nameof(MaximumHorizontalScrollOffsetPixels));
         }
     }
 
@@ -105,6 +108,71 @@ public class TimelineViewportState : INotifyPropertyChanged
     /// </summary>
     public int MaximumTimelineFrame { get; private set; } = DefaultMaximumTimelineFrame;
 
+    private double _viewportWidthPixels;
+
+    /// <summary>
+    /// The visible width of the timeline workspace, measured in pixels.
+    /// </summary>
+    public double ViewportWidthPixels
+    {
+        get => _viewportWidthPixels;
+
+        private set
+        {
+            if (_viewportWidthPixels == value)
+                return;
+
+            _viewportWidthPixels = value;
+
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(ContentWidthPixels));
+            OnPropertyChanged(nameof(MaximumHorizontalScrollOffsetPixels));
+        }
+    }
+
+    /// <summary>
+    /// The total horizontal width of the timeline content, measured in pixels.
+    /// </summary>
+    public double ContentWidthPixels
+    {
+        get
+        {
+            if (ViewportWidthPixels <= 0)
+                return 0;
+
+            double timelineWidth =
+                MaximumTimelineFrame * PixelsPerFrame
+                + TimelineSettings.MinimumZoomOutMarginPixels;
+
+            return Math.Max(ViewportWidthPixels, timelineWidth);
+        }
+    }
+
+    /// <summary>
+    /// The greatest permitted horizontal scroll offset, measured in pixels.
+    /// </summary>
+    public double MaximumHorizontalScrollOffsetPixels
+    {
+        get => Math.Max(
+            0,
+            ContentWidthPixels - ViewportWidthPixels
+        );
+    }
+
+    /// <summary>
+    /// Updates the visible width of the timeline workspace.
+    /// </summary>
+    public void UpdateViewportWidth(double viewportWidthPixels)
+    {
+        ViewportWidthPixels = Math.Max(0, viewportWidthPixels);
+
+        // Keep the current scroll position inside the new scrollable range.
+        HorizontalScrollOffsetPixels = Math.Min(
+            HorizontalScrollOffsetPixels,
+            MaximumHorizontalScrollOffsetPixels
+        );
+    }
+
     /// <summary>
     /// Resets the viewport state for a newly opened project.
     /// </summary>
@@ -134,6 +202,8 @@ public class TimelineViewportState : INotifyPropertyChanged
         }
 
         OnPropertyChanged(nameof(MaximumTimelineFrame));
+        OnPropertyChanged(nameof(ContentWidthPixels));
+        OnPropertyChanged(nameof(MaximumHorizontalScrollOffsetPixels));
     }
 
     /// <summary>
@@ -147,6 +217,9 @@ public class TimelineViewportState : INotifyPropertyChanged
 
         MaximumTimelineFrame = clipEndFrame;
         OnPropertyChanged(nameof(MaximumTimelineFrame));
+
+        OnPropertyChanged(nameof(ContentWidthPixels));
+        OnPropertyChanged(nameof(MaximumHorizontalScrollOffsetPixels));
     }
 
     /// <summary>
@@ -161,6 +234,9 @@ public class TimelineViewportState : INotifyPropertyChanged
             return;
 
         if (PixelsPerFrame <= 0 || zoomFactor <= 0)
+            return;
+
+        if (MaximumTimelineFrame <= 0)
             return;
 
         // Remember the cursor's current horizontal position in the viewport.
@@ -183,8 +259,8 @@ public class TimelineViewportState : INotifyPropertyChanged
 
         // Calculate the scroll offset needed to preserve the cursor position.
         double newHorizontalScrollOffset =
-            GetContentPixelPositionForFrame(TimelineCursorFrame)
-            - cursorViewportPosition;
+            TimelineCursorFrame * newPixelsPerFrame
+                - cursorViewportPosition;
 
         // The timeline cannot scroll to a position before frame 0.
         newHorizontalScrollOffset = Math.Max(

@@ -316,6 +316,10 @@ public class MainWindowViewModel : INotifyPropertyChanged
             startFrame
         );
 
+        TimelineViewport.RegisterClipEndFrame(
+            clip.StartFrame + clip.DurationFrames
+        );
+
         // Find the ViewModel corresponding to the audio track.
         foreach (var trackViewModel in TimelineTracks)
         {
@@ -441,6 +445,10 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
 
         Project.TimelineEffects.Add(timelineEffect);
+
+        TimelineViewport.RegisterClipEndFrame(
+            timelineEffect.StartFrame + timelineEffect.DurationFrames
+        );
 
         // Create the view model used to display this effect.
         var effectViewModel = new TimelineEffectViewModel(
