@@ -560,3 +560,16 @@ ChatGPT then immediately produced a protocol to make Avalonia colors compatible 
 However, we had originally settled on using Avalonia colors in project palette to keep things simple while developping the app.
 Ultimately, users should be able to color-pick each color in the palette.
 ChatGPT didn't account for that (understandably, it's pretty far in the project scope), and immediately attempted to adjust the system for Avalonia colors without considering that this color format was to be changed eventually.
+
+---
+
+"projet C# (75)", ctrl+f "_Test 10 — Mixed selection with fallback destination resolution._"
+
+We were testing dragging a set of selected clips, specifically the 4-steps algorithm that handles track transfer for clip groups.
+In test 10, ChatGPT produced wrong expected results (notably expected an audio clip to end up on a video track). I pointed it out, and ChatGPT produced new expectations that still contained an error.
+
+Right after test 10 (I ended up making my own test setup rather than letting ChatGPT do it), we proceeded to a new test for the 4th step of the algorithm.
+So, ChatGPT produced a test, then later in the same message as this test, said that this very test was flawed, as not properly testing the 4th step of the algorithm (ctrl + F "_I caught a flaw in this test before asking you to run it: the proposed arrangement doesn't actually exercise Step 4_").
+I asked ChatGPT to produce a correct test, and the exact same thing happened again.
+
+Overall in these tests, ChatGPT was doing fine with tests that only contained 1 to 3 clips. The mistakes only happened in 4-clips tests.
