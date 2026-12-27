@@ -1,13 +1,14 @@
 ﻿
 using System;
-using System.Collections.ObjectModel;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using RectangleVideoEditor.Models;
 using RectangleVideoEditor.Preview;
 using RectangleVideoEditor.Services;
 using RectangleVideoEditor.Services.Audio;
+using RectangleVideoEditor.Timeline;
 
 namespace RectangleVideoEditor.ViewModels;
 
@@ -54,6 +55,11 @@ public class MainWindowViewModel : INotifyPropertyChanged
     // All currently selected timeline clips, regardless of their type.
     public ObservableCollection<ITimelineClipViewModel> SelectedTimelineClips
     { get; } = new();
+
+    /// <summary>
+    /// Stores the timeline's viewport and coordinate state.
+    /// </summary>
+    public TimelineViewportState TimelineViewport { get; } = new();
 
     private TimelineEffectViewModel? _selectedEffect;
 
@@ -319,7 +325,8 @@ public class MainWindowViewModel : INotifyPropertyChanged
                     new TimelineAudioClipViewModel(
                         clip,
                         audioAsset,
-                        Project.FramesPerSecond
+                        Project.FramesPerSecond,
+                        TimelineViewport
                     )
                 );
                 break;
@@ -441,7 +448,8 @@ public class MainWindowViewModel : INotifyPropertyChanged
             effect.RelativePath,
             Project.FramesPerSecond,
             effect.Metadata,
-            Project
+            Project,
+            TimelineViewport
         );
 
         // Add it to the corresponding track.
@@ -690,6 +698,9 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
         PrimarySelectedTrack = null;
 
+        // Reset the timeline viewport for the current project.
+        TimelineViewport.ResetForProject(Project);
+
         // Create a ViewModel for each color in the project palette.
         for (int i = 0; i < Project.Palette.PaletteColors.Length; i++)
         {
@@ -785,7 +796,8 @@ public class MainWindowViewModel : INotifyPropertyChanged
                 new TimelineAudioClipViewModel(
                     clip,
                     audioAsset,
-                    Project.FramesPerSecond
+                    Project.FramesPerSecond,
+                    TimelineViewport
                 )
             );
         }
@@ -849,7 +861,8 @@ public class MainWindowViewModel : INotifyPropertyChanged
                     effectScript.RelativePath,
                     Project.FramesPerSecond,
                     effectScript.Metadata,
-                    Project
+                    Project,
+                    TimelineViewport
                 )
             );
         }
