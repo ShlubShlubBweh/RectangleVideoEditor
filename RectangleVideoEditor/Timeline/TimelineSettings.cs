@@ -25,4 +25,15 @@ public static class TimelineSettings
     /// The width of the area at each clip edge used to initiate resizing.
     /// </summary>
     public const double ClipResizeEdgeWidth = 6.0;
+
+    /// <summary>
+    /// The margin, in pixels, between the furthest timeline boundary
+    /// and the right edge of the workspace when fully zoomed out.
+    /// </summary>
+    public const double MinimumZoomOutMarginPixels = 10.0;
+
+    /// <summary>
+    /// The zoom multiplier applied for each mouse wheel step.
+    /// </summary>
+    public const double ZoomFactorPerWheelStep = 1.1;
 }
