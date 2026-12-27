@@ -1274,6 +1274,26 @@ public partial class MainWindow : Window
         }
     }
 
+    private void TimelineWorkspace_PointerWheelChanged(
+        object? sender,
+        PointerWheelEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        double zoomFactor = Math.Pow(
+            TimelineSettings.ZoomFactorPerWheelStep,
+            e.Delta.Y
+        );
+
+        viewModel.TimelineViewport.ZoomAtCursor(
+            TimelineWorkspace.Bounds.Width,
+            zoomFactor
+        );
+
+        e.Handled = true;
+    }
+
     private void DeleteSelectedEffect_Click(
     object? sender,
     RoutedEventArgs e)

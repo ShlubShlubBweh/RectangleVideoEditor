@@ -646,7 +646,8 @@
                     Background="{StaticResource TimelineBackgroundBrush}"
                     ClipToBounds="True"
                     PointerMoved="TimelineClip_PointerMoved"
-                    PointerReleased="TimelineClip_PointerReleased">
+                    PointerReleased="TimelineClip_PointerReleased"
+                    PointerWheelChanged="TimelineWorkspace_PointerWheelChanged">
 
                     <StackPanel>
 

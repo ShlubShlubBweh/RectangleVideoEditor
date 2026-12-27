@@ -150,6 +150,53 @@ public class TimelineViewportState : INotifyPropertyChanged
     }
 
     /// <summary>
+    /// Changes the horizontal zoom while keeping the timeline cursor
+    /// at the same horizontal viewport position.
+    /// </summary>
+    public void ZoomAtCursor(
+        double viewportWidth,
+        double zoomFactor)
+    {
+        if (viewportWidth <= TimelineSettings.MinimumZoomOutMarginPixels)
+            return;
+
+        if (PixelsPerFrame <= 0 || zoomFactor <= 0)
+            return;
+
+        // Remember the cursor's current horizontal position in the viewport.
+        double cursorViewportPosition =
+            GetContentPixelPositionForFrame(TimelineCursorFrame)
+            - HorizontalScrollOffsetPixels;
+
+        // Calculate the minimum allowed scale.
+        // The furthest timeline boundary must remain at least 10 pixels
+        // away from the right edge of the workspace.
+        double minimumPixelsPerFrame =
+            (viewportWidth - TimelineSettings.MinimumZoomOutMarginPixels)
+            / MaximumTimelineFrame;
+
+        // Calculate the requested new scale.
+        double newPixelsPerFrame = Math.Max(
+            PixelsPerFrame * zoomFactor,
+            minimumPixelsPerFrame
+        );
+
+        // Calculate the scroll offset needed to preserve the cursor position.
+        double newHorizontalScrollOffset =
+            GetContentPixelPositionForFrame(TimelineCursorFrame)
+            - cursorViewportPosition;
+
+        // The timeline cannot scroll to a position before frame 0.
+        newHorizontalScrollOffset = Math.Max(
+            0,
+            newHorizontalScrollOffset
+        );
+
+        PixelsPerFrame = newPixelsPerFrame;
+        HorizontalScrollOffsetPixels = newHorizontalScrollOffset;
+    }
+
+    /// <summary>
     /// Converts a timeline frame into its horizontal position
     /// in the timeline's content, measured in pixels.
     /// </summary>
