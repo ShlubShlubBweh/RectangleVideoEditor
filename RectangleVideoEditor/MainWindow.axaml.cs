@@ -1116,7 +1116,7 @@ public partial class MainWindow : Window
                 );
 
                 if (trackIndex >= 0 &&
-    trackIndex < audioViewModel.TimelineTracks.Count)
+                    trackIndex < audioViewModel.TimelineTracks.Count)
                 {
                     MoveSelectedTimelineClipsBetweenTracks(
                         audioViewModel,
@@ -1231,26 +1231,9 @@ public partial class MainWindow : Window
 
 
     private void TimelineClip_PointerReleased(
-        object? sender,
-        PointerReleasedEventArgs e)
+    object? sender,
+    PointerReleasedEventArgs e)
     {
-        // Finish an audio clip drag if one is active.
-        if (_draggedAudioClip != null)
-        {
-            if (_dragPointer != e.Pointer)
-                return;
-
-            e.Pointer.Capture(null);
-
-            TimelineWorkspace.Cursor = null;
-
-            _draggedAudioClip = null;
-            _dragPointer = null;
-            _draggedTimelineClips.Clear();
-
-            return;
-        }
-
         if (_dragPointer != e.Pointer)
             return;
 
@@ -1261,6 +1244,7 @@ public partial class MainWindow : Window
         TimelineWorkspace.Cursor = null;
 
         // Clear the drag state.
+        _draggedAudioClip = null;
         _draggedEffectClip = null;
         _dragPointer = null;
         _draggedTimelineClips.Clear();
