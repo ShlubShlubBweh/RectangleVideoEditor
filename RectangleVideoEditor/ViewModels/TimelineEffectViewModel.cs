@@ -5,6 +5,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using RectangleVideoEditor.Models;
+using RectangleVideoEditor.Timeline;
 
 namespace RectangleVideoEditor.ViewModels;
 
@@ -54,14 +55,15 @@ public class TimelineEffectViewModel :
         }
     }
 
-
     public double Left =>
-        Effect.StartFrame / (double)_framesPerSecond * 100.0;
+        _timelineViewport.GetContentPixelPositionForFrame(Effect.StartFrame);
 
     public double Width =>
-        Effect.DurationFrames / (double)_framesPerSecond * 100.0;
+        _timelineViewport.GetPixelLengthForFrames(Effect.DurationFrames);
 
     private readonly int _framesPerSecond;
+
+    private readonly TimelineViewportState _timelineViewport;
 
     public int DurationFrames
     {
@@ -127,16 +129,21 @@ public class TimelineEffectViewModel :
     }
 
     public TimelineEffectViewModel(
-        TimelineEffect effect,
-        string displayName,
-        int framesPerSecond,
-        EffectScriptMetadata metadata,
-        Project project)
+    TimelineEffect effect,
+    string displayName,
+    int framesPerSecond,
+    EffectScriptMetadata metadata,
+    Project project,
+    TimelineViewportState timelineViewport)
     {
         Effect = effect;
         DisplayName = displayName;
         _framesPerSecond = framesPerSecond;
         Metadata = metadata;
+        _timelineViewport = timelineViewport;
+
+        _timelineViewport.PropertyChanged +=
+            OnTimelineViewportPropertyChanged;
 
         foreach (var parameter in Metadata.Parameters)
         {
@@ -192,6 +199,17 @@ public class TimelineEffectViewModel :
             assetSlotViewModel.PropertyChanged += OnAssetSlotPropertyChanged;
 
             AssetSlots.Add(assetSlotViewModel);
+        }
+    }
+
+    private void OnTimelineViewportPropertyChanged(
+        object? sender,
+        PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(TimelineViewportState.PixelsPerFrame))
+        {
+            OnPropertyChanged(nameof(Left));
+            OnPropertyChanged(nameof(Width));
         }
     }
 

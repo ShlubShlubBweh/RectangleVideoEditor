@@ -20,6 +20,8 @@ public class TimelineAudioClipViewModel :
 
     private readonly int _framesPerSecond;
 
+    private readonly TimelineViewportState _timelineViewport;
+
     // The name of the clip.
     public string DisplayName { get; }
 
@@ -72,15 +74,13 @@ public class TimelineAudioClipViewModel :
     // Display text shown inside the clip.
     public string DisplayText => $"{DisplayName} ({DisplayDuration})";
 
-    // The clip's horizontal position in screen pixels.
+    // The clip's horizontal position in timeline content pixels.
     public double Left =>
-        StartFrame / (double)_framesPerSecond
-        * TimelineSettings.BasePixelsPerSecond;
+        _timelineViewport.GetContentPixelPositionForFrame(StartFrame);
 
-    // The clip's width in screen pixels.
+    // The clip's width in pixels.
     public double Width =>
-        DurationFrames / (double)_framesPerSecond
-        * TimelineSettings.BasePixelsPerSecond;
+        _timelineViewport.GetPixelLengthForFrames(DurationFrames);
 
     public int StartFrame
     {
@@ -117,13 +117,29 @@ public class TimelineAudioClipViewModel :
     }
 
     public TimelineAudioClipViewModel(
-        TimelineAudioClip clip,
-        AudioAsset audioAsset,
-        int framesPerSecond)
+    TimelineAudioClip clip,
+    AudioAsset audioAsset,
+    int framesPerSecond,
+    TimelineViewportState timelineViewport)
     {
         Clip = clip;
         DisplayName = audioAsset.Name;
         _framesPerSecond = framesPerSecond;
+        _timelineViewport = timelineViewport;
+
+        _timelineViewport.PropertyChanged +=
+            OnTimelineViewportPropertyChanged;
+    }
+
+    private void OnTimelineViewportPropertyChanged(
+        object? sender,
+        PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(TimelineViewportState.PixelsPerFrame))
+        {
+            OnPropertyChanged(nameof(Left));
+            OnPropertyChanged(nameof(Width));
+        }
     }
 
     private void OnPropertyChanged(

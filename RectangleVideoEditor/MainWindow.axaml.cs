@@ -1059,11 +1059,9 @@ public partial class MainWindow : Window
             double audioDesiredX =
                 audioPointerX - _audioDragPointerOffsetX;
 
-            int audioDesiredFrame = (int)Math.Round(
-                audioDesiredX / TimelineSettings.BasePixelsPerSecond
-                    * audioViewModel.Project.FramesPerSecond,
-                MidpointRounding.AwayFromZero
-            );
+            int audioDesiredFrame =
+                audioViewModel.TimelineViewport
+                    .GetFrameAtViewportPixelPosition(audioDesiredX);
 
             switch (_audioClipDragMode)
             {
@@ -1153,11 +1151,9 @@ public partial class MainWindow : Window
         double desiredX = pointerX - __effectDragPointerOffsetX;
 
         // Convert the desired position from pixels to a timeline frame.
-        int desiredFrame = (int)Math.Round(
-            desiredX / TimelineSettings.BasePixelsPerSecond
-                * viewModel.Project.FramesPerSecond,
-            MidpointRounding.AwayFromZero
-        );
+        int desiredFrame =
+            viewModel.TimelineViewport
+                .GetFrameAtViewportPixelPosition(desiredX);
 
         switch (_effectClipDragMode)
         {
