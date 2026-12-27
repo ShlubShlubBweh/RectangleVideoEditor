@@ -762,8 +762,8 @@ public partial class MainWindow : Window
                     return i;
             }
 
-            // Step 4: Search the opposite side of the anchor.
-            for (int i = newAnchorTrackIndex - 1;
+            // Step 4: Search from the anchor outward on the opposite side.
+            for (int i = newAnchorTrackIndex;
                  i >= 0;
                  i--)
             {
@@ -792,8 +792,8 @@ public partial class MainWindow : Window
                     return i;
             }
 
-            // Step 4: Search the opposite side of the anchor.
-            for (int i = newAnchorTrackIndex + 1;
+            // Step 4: Search from the anchor outward on the opposite side.
+            for (int i = newAnchorTrackIndex;
                  i < trackCount;
                  i++)
             {
@@ -1116,14 +1116,11 @@ public partial class MainWindow : Window
                 );
 
                 if (trackIndex >= 0 &&
-                    trackIndex < audioViewModel.TimelineTracks.Count)
+    trackIndex < audioViewModel.TimelineTracks.Count)
                 {
-                    TimelineTrackViewModel destinationTrack =
-                        audioViewModel.TimelineTracks[trackIndex];
-
-                    audioViewModel.MoveAudioClipToTrack(
-                        _draggedAudioClip,
-                        destinationTrack
+                    MoveSelectedTimelineClipsBetweenTracks(
+                        audioViewModel,
+                        trackIndex
                     );
                 }
             }
@@ -1223,13 +1220,9 @@ public partial class MainWindow : Window
             if (trackIndex >= 0 &&
                 trackIndex < viewModel.TimelineTracks.Count)
             {
-                TimelineTrackViewModel destinationTrack =
-                    viewModel.TimelineTracks[trackIndex];
-
-                // Move the effect if the destination is compatible.
-                viewModel.MoveEffectToTrack(
-                    _draggedEffectClip,
-                    destinationTrack
+                MoveSelectedTimelineClipsBetweenTracks(
+                    viewModel,
+                    trackIndex
                 );
             }
         }
