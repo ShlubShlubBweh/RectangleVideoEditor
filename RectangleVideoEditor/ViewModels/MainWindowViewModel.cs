@@ -891,6 +891,13 @@ public class MainWindowViewModel : INotifyPropertyChanged
         // Temporarily initialize a test project.
         Project = _projectInitializer.CreateProject(TestProjectDirectory);
 
+        TimelineTracks.CollectionChanged += (_, _) =>
+        {
+            TimelineViewport.UpdateTimelineTrackCount(
+                TimelineTracks.Count
+            );
+        };
+
         InitializeProjectState();
     }
 

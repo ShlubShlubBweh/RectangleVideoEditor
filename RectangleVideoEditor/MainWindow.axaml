@@ -554,16 +554,16 @@
 
             <!-- Track headers and timeline workspace -->
             <Grid Grid.Row="1"
-                  ColumnDefinitions="150,5,*"
+                  ColumnDefinitions="150,5,*,Auto"
                   RowDefinitions="*,Auto">
 
                 <!-- Track headers -->
                 <Border Grid.Column="0"
                         Background="{StaticResource PanelBackgroundBrush}">
 
-                    <StackPanel>
+                    <Grid RowDefinitions="28,*">
 
-                        <Border Height="28"
+                        <Border Grid.Row="0"
                             Background="{StaticResource HeaderBackgroundBrush}"
                             BorderBrush="{StaticResource DividerBrush}"
                             BorderThickness="0,0,0,1">
@@ -594,42 +594,52 @@
 
                         </Border>
 
+                        <!-- Vertically scrollable track headers -->
+                        <Border Grid.Row="1"
+                                ClipToBounds="True">
+                            <ItemsControl ItemsSource="{Binding TimelineTracks}">
 
-                        <ItemsControl ItemsSource="{Binding TimelineTracks}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="viewModels:TimelineTrackViewModel">
-                                    <Border Height="28"
-                                        BorderBrush="{StaticResource DividerBrush}"
-                                        BorderThickness="0,0,0,1"
-                                        PointerPressed="TrackHeader_PointerPressed">
+                                <ItemsControl.RenderTransform>
+                                    <TranslateTransform
+                                        Y="{Binding TimelineViewport.VerticalContentTranslationPixels}"/>
+                                </ItemsControl.RenderTransform>
 
-                                    <Border.Background>
-                                        <MultiBinding Converter="{StaticResource TrackSelectionBackgroundConverter}">
-                                            <Binding Path="IsSelected"/>
-                                            <Binding Path="IsPrimarySelected"/>
-                                            <Binding Source="{StaticResource SelectedTrackBrush}"/>
-                                            <Binding Source="{StaticResource PrimarySelectedTrackBrush}"/>
-                                            <Binding Source="{StaticResource HeaderBackgroundBrush}"/>
-                                        </MultiBinding>
-                                    </Border.Background>
-                                        <StackPanel Orientation="Horizontal"
-                                                    Spacing="8"
-                                                    VerticalAlignment="Center"
-                                                    Margin="8,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="viewModels:TimelineTrackViewModel">
+                                        <Border Height="28"
+                                            BorderBrush="{StaticResource DividerBrush}"
+                                            BorderThickness="0,0,0,1"
+                                            PointerPressed="TrackHeader_PointerPressed">
 
-                                            <TextBlock Text="{Binding Track.Name}"
-                                                       Foreground="White"/>
+                                        <Border.Background>
+                                            <MultiBinding Converter="{StaticResource TrackSelectionBackgroundConverter}">
+                                                <Binding Path="IsSelected"/>
+                                                <Binding Path="IsPrimarySelected"/>
+                                                <Binding Source="{StaticResource SelectedTrackBrush}"/>
+                                                <Binding Source="{StaticResource PrimarySelectedTrackBrush}"/>
+                                                <Binding Source="{StaticResource HeaderBackgroundBrush}"/>
+                                            </MultiBinding>
+                                        </Border.Background>
+                                            <StackPanel Orientation="Horizontal"
+                                                        Spacing="8"
+                                                        VerticalAlignment="Center"
+                                                        Margin="8,0">
 
-                                            <TextBlock Text="{Binding Track.Type}"
-                                                       Foreground="{StaticResource SecondaryTextBrush}"/>
+                                                <TextBlock Text="{Binding Track.Name}"
+                                                           Foreground="White"/>
 
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                                                <TextBlock Text="{Binding Track.Type}"
+                                                           Foreground="{StaticResource SecondaryTextBrush}"/>
 
-                    </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                        </Border>
+
+                    </Grid>
                 </Border>
 
                 <!-- Track headers / Timeline workspace splitter -->
@@ -652,10 +662,10 @@
                     PointerReleased="TimelineClip_PointerReleased"
                     PointerWheelChanged="TimelineWorkspace_PointerWheelChanged">
 
-                    <StackPanel>
+                    <Grid RowDefinitions="28,*">
 
                         <!-- Time ruler -->
-                        <Grid Height="28"
+                        <Grid Grid.Row="0"
                               Background="{StaticResource HeaderBackgroundBrush}"
                               ColumnDefinitions="*,*,*,*">
 
@@ -685,146 +695,173 @@
 
                         </Grid>
 
-                        <!-- Empty track lanes -->
-                        <StackPanel>
-                            
-                            <!-- Timeline track lanes -->
-                            <ItemsControl ItemsSource="{Binding TimelineTracks}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="viewModels:TimelineTrackViewModel">
+                        <!-- Vertically scrollable track lanes -->
+                        <Border Grid.Row="1"
+                                ClipToBounds="True">
 
-                                        <Border Height="28"
-                                                Background="{StaticResource TrackBackgroundBrush}"
-                                                BorderBrush="{StaticResource DividerBrush}"
-                                                BorderThickness="0,0,0,1">
+                            <!-- Empty track lanes -->
+                            <StackPanel>
+                            
+                                <!-- Timeline track lanes -->
+                                <ItemsControl ItemsSource="{Binding TimelineTracks}">
+                                    
+                                    <ItemsControl.RenderTransform>
+                                        <TranslateTransform
+                                            Y="{Binding TimelineViewport.VerticalContentTranslationPixels}"/>
+                                    </ItemsControl.RenderTransform>
+                                    
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="viewModels:TimelineTrackViewModel">
+
+                                            <Border Height="28"
+                                                    Background="{StaticResource TrackBackgroundBrush}"
+                                                    BorderBrush="{StaticResource DividerBrush}"
+                                                    BorderThickness="0,0,0,1">
 
                                             
-                                            <Grid>
+                                                <Grid>
 
-                                                <!-- Audio clips -->
-                                                <ItemsControl ItemsSource="{Binding AudioClips}">
+                                                    <!-- Audio clips -->
+                                                    <ItemsControl ItemsSource="{Binding AudioClips}">
 
-                                                    <ItemsControl.ItemsPanel>
-                                                        <ItemsPanelTemplate>
-                                                            <Canvas ClipToBounds="True"/>
-                                                        </ItemsPanelTemplate>
-                                                    </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <Canvas ClipToBounds="True"/>
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
 
-                                                    <ItemsControl.Styles>
-                                                        <Style Selector="ContentPresenter"
-                                                               x:DataType="viewModels:TimelineAudioClipViewModel">
-                                                            <Setter Property="Canvas.Left"
-                                                                    Value="{Binding Left}"/>
-                                                        </Style>
-                                                    </ItemsControl.Styles>
+                                                        <ItemsControl.Styles>
+                                                            <Style Selector="ContentPresenter"
+                                                                   x:DataType="viewModels:TimelineAudioClipViewModel">
+                                                                <Setter Property="Canvas.Left"
+                                                                        Value="{Binding Left}"/>
+                                                            </Style>
+                                                        </ItemsControl.Styles>
 
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate x:DataType="viewModels:TimelineAudioClipViewModel">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="viewModels:TimelineAudioClipViewModel">
 
-                                                            <Border Width="{Binding Width}"
-                                                                    Height="22"
-                                                                    Margin="0,3"
-                                                                    Background="{StaticResource AudioClipBackgroundBrush}"
-                                                                    CornerRadius="3"
-                                                                    PointerPressed="AudioClip_PointerPressed"
-                                                                    PointerMoved="TimelineClip_PointerMovedOver"
-                                                                    PointerExited="TimelineClip_PointerExited"
-                                                                    Classes.timeline-clip="True"
-                                                                    Classes.selected="{Binding IsSelected}"
-                                                                    Classes.primary-selected="{Binding IsPrimarySelected}">
+                                                                <Border Width="{Binding Width}"
+                                                                        Height="22"
+                                                                        Margin="0,3"
+                                                                        Background="{StaticResource AudioClipBackgroundBrush}"
+                                                                        CornerRadius="3"
+                                                                        PointerPressed="AudioClip_PointerPressed"
+                                                                        PointerMoved="TimelineClip_PointerMovedOver"
+                                                                        PointerExited="TimelineClip_PointerExited"
+                                                                        Classes.timeline-clip="True"
+                                                                        Classes.selected="{Binding IsSelected}"
+                                                                        Classes.primary-selected="{Binding IsPrimarySelected}">
 
-                                                                <TextBlock Text="{Binding DisplayText}"
-                                                                           Foreground="White"
-                                                                           VerticalAlignment="Center"
-                                                                           HorizontalAlignment="Center"/>
-
-                                                            </Border>
-
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-
-                                                </ItemsControl>
-
-                                                <!-- Timeline effects -->
-                                                <ItemsControl ItemsSource="{Binding Effects}">
-
-                                                    <ItemsControl.ItemsPanel>
-                                                        <ItemsPanelTemplate>
-                                                            <Canvas ClipToBounds="True"/>
-                                                        </ItemsPanelTemplate>
-                                                    </ItemsControl.ItemsPanel>
-
-                                                    <ItemsControl.Styles>
-                                                        <Style Selector="ContentPresenter"
-                                                               x:DataType="viewModels:TimelineEffectViewModel">
-                                                            <Setter Property="Canvas.Left"
-                                                                    Value="{Binding Left}"/>
-                                                        </Style>
-                                                    </ItemsControl.Styles>
-
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate x:DataType="viewModels:TimelineEffectViewModel">
-
-                                                            <Border Width="{Binding Width}"
-                                                                Height="22"
-                                                                Margin="0,3"
-                                                                CornerRadius="3"
-                                                                Background="{StaticResource EffectClipBackgroundBrush}"
-                                                                PointerPressed="EffectClip_PointerPressed"
-                                                                Classes.timeline-clip="True"
-                                                                Classes.selected="{Binding IsSelected}"
-                                                                Classes.primary-selected="{Binding IsPrimarySelected}"
-                                                                PointerMoved="TimelineClip_PointerMovedOver"
-                                                                PointerExited="TimelineClip_PointerExited">
-
-                                                                <Grid>
-                                                                    <!-- Effect name -->
                                                                     <TextBlock Text="{Binding DisplayText}"
                                                                                Foreground="White"
                                                                                VerticalAlignment="Center"
                                                                                HorizontalAlignment="Center"/>
 
-                                                                    <!-- Warning indicator for missing required assets -->
-                                                                    <!-- TODO centralize the color, if we do keep that feature -->
-                                                                    <TextBlock Text="!"
-                                                                               IsVisible="{Binding HasMissingRequiredAssets}"
-                                                                               Foreground="Yellow"
-                                                                               FontWeight="Bold"
-                                                                               VerticalAlignment="Center"
-                                                                               HorizontalAlignment="Right"
-                                                                               Margin="0,0,6,0"/>
-                                                                </Grid>
+                                                                </Border>
 
-                                                            </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
 
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
 
-                                                </ItemsControl>
+                                                    <!-- Timeline effects -->
+                                                    <ItemsControl ItemsSource="{Binding Effects}">
 
-                                            </Grid>
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <Canvas ClipToBounds="True"/>
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
 
-                                        </Border>
+                                                        <ItemsControl.Styles>
+                                                            <Style Selector="ContentPresenter"
+                                                                   x:DataType="viewModels:TimelineEffectViewModel">
+                                                                <Setter Property="Canvas.Left"
+                                                                        Value="{Binding Left}"/>
+                                                            </Style>
+                                                        </ItemsControl.Styles>
 
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="viewModels:TimelineEffectViewModel">
 
-                        </StackPanel>
+                                                                <Border Width="{Binding Width}"
+                                                                    Height="22"
+                                                                    Margin="0,3"
+                                                                    CornerRadius="3"
+                                                                    Background="{StaticResource EffectClipBackgroundBrush}"
+                                                                    PointerPressed="EffectClip_PointerPressed"
+                                                                    Classes.timeline-clip="True"
+                                                                    Classes.selected="{Binding IsSelected}"
+                                                                    Classes.primary-selected="{Binding IsPrimarySelected}"
+                                                                    PointerMoved="TimelineClip_PointerMovedOver"
+                                                                    PointerExited="TimelineClip_PointerExited">
 
-                    </StackPanel>
+                                                                    <Grid>
+                                                                        <!-- Effect name -->
+                                                                        <TextBlock Text="{Binding DisplayText}"
+                                                                                   Foreground="White"
+                                                                                   VerticalAlignment="Center"
+                                                                                   HorizontalAlignment="Center"/>
+
+                                                                        <!-- Warning indicator for missing required assets -->
+                                                                        <!-- TODO centralize the color, if we do keep that feature -->
+                                                                        <TextBlock Text="!"
+                                                                                   IsVisible="{Binding HasMissingRequiredAssets}"
+                                                                                   Foreground="Yellow"
+                                                                                   FontWeight="Bold"
+                                                                                   VerticalAlignment="Center"
+                                                                                   HorizontalAlignment="Right"
+                                                                                   Margin="0,0,6,0"/>
+                                                                    </Grid>
+
+                                                                </Border>
+
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+
+                                                    </ItemsControl>
+
+                                                </Grid>
+
+                                            </Border>
+
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                            </StackPanel>
+
+                        </Border>
+
+                    </Grid>
+
                 </Border>
 
                 <!-- Horizontal timeline scrollbar -->
                 <ScrollBar Grid.Row="1"
                            Grid.Column="2"
                            Orientation="Horizontal"
+                           AllowAutoHide="False"
                            Minimum="0"
                            Maximum="{Binding TimelineViewport.MaximumHorizontalScrollOffsetPixels}"
                            Value="{Binding TimelineViewport.HorizontalScrollOffsetPixels, Mode=TwoWay}"
                            ViewportSize="{Binding TimelineViewport.ViewportWidthPixels}"
                            SmallChange="10"
                            LargeChange="100"/>
+
+                <!-- Vertical timeline scrollbar -->
+                <ScrollBar Grid.Row="0"
+                           Grid.Column="3"
+                           Orientation="Vertical"
+                           Margin="0,28,0,0"
+                           Minimum="0"
+                           Maximum="{Binding TimelineViewport.MaximumVerticalScrollOffsetPixels}"
+                           Value="{Binding TimelineViewport.VerticalScrollOffsetPixels, Mode=TwoWay}"
+                           ViewportSize="{Binding TimelineViewport.ViewportHeightPixels}"
+                           SmallChange="28"
+                           LargeChange="100"
+                           AllowAutoHide="False"/>
 
             </Grid>
         </Grid>

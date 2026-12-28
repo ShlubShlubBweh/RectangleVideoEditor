@@ -1111,7 +1111,9 @@ public partial class MainWindow : Window
                 double pointerY = e.GetPosition(TimelineWorkspace).Y;
 
                 int trackIndex = (int)Math.Floor(
-                    (pointerY - TimelineSettings.RulerHeight)
+                    (pointerY
+                     - TimelineSettings.RulerHeight
+                     + audioViewModel.TimelineViewport.VerticalScrollOffsetPixels)
                     / TimelineSettings.TrackHeight
                 );
 
@@ -1212,7 +1214,9 @@ public partial class MainWindow : Window
 
             // Determine which track lane the pointer is over.
             int trackIndex = (int)Math.Floor(
-                (pointerY - TimelineSettings.RulerHeight)
+                (pointerY
+                 - TimelineSettings.RulerHeight
+                 + viewModel.TimelineViewport.VerticalScrollOffsetPixels)
                 / TimelineSettings.TrackHeight
             );
 
@@ -1299,8 +1303,8 @@ public partial class MainWindow : Window
     }
 
     private void DeleteSelectedEffect_Click(
-    object? sender,
-    RoutedEventArgs e)
+        object? sender,
+        RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel viewModel)
             return;
@@ -1309,14 +1313,18 @@ public partial class MainWindow : Window
     }
 
     private void TimelineWorkspace_SizeChanged(
-    object? sender,
-    SizeChangedEventArgs e)
+        object? sender,
+        SizeChangedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel viewModel)
             return;
 
         viewModel.TimelineViewport.UpdateViewportWidth(
             e.NewSize.Width
+        );
+
+        viewModel.TimelineViewport.UpdateVerticalViewportHeight(
+            e.NewSize.Height - TimelineSettings.RulerHeight
         );
     }
 
