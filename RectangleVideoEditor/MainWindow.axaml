@@ -554,7 +554,8 @@
 
             <!-- Track headers and timeline workspace -->
             <Grid Grid.Row="1"
-                  ColumnDefinitions="150,5,*">
+                  ColumnDefinitions="150,5,*"
+                  RowDefinitions="*,Auto">
 
                 <!-- Track headers -->
                 <Border Grid.Column="0"
@@ -642,6 +643,7 @@
 
                 <!-- Timeline workspace -->
                 <Border Name="TimelineWorkspace"
+                    Grid.Row="0"
                     Grid.Column="2"
                     Background="{StaticResource TimelineBackgroundBrush}"
                     ClipToBounds="True"
@@ -812,6 +814,17 @@
 
                     </StackPanel>
                 </Border>
+
+                <!-- Horizontal timeline scrollbar -->
+                <ScrollBar Grid.Row="1"
+                           Grid.Column="2"
+                           Orientation="Horizontal"
+                           Minimum="0"
+                           Maximum="{Binding TimelineViewport.MaximumHorizontalScrollOffsetPixels}"
+                           Value="{Binding TimelineViewport.HorizontalScrollOffsetPixels, Mode=TwoWay}"
+                           ViewportSize="{Binding TimelineViewport.ViewportWidthPixels}"
+                           SmallChange="10"
+                           LargeChange="100"/>
 
             </Grid>
         </Grid>
