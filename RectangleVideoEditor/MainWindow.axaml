@@ -645,6 +645,7 @@
                     Grid.Column="2"
                     Background="{StaticResource TimelineBackgroundBrush}"
                     ClipToBounds="True"
+                    SizeChanged="TimelineWorkspace_SizeChanged"
                     PointerMoved="TimelineClip_PointerMoved"
                     PointerReleased="TimelineClip_PointerReleased"
                     PointerWheelChanged="TimelineWorkspace_PointerWheelChanged">

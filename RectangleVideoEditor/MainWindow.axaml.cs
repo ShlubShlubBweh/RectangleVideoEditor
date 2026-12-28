@@ -1103,6 +1103,8 @@ public partial class MainWindow : Window
                     }
             }
 
+            RegisterCurrentDragClipEndFrames(audioViewModel);
+
             // Track transfers are only allowed when moving the clip body.
             if (_audioClipDragMode == TimelineClipDragMode.Move)
             {
@@ -1198,6 +1200,8 @@ public partial class MainWindow : Window
                     break;
                 }
         }
+
+        RegisterCurrentDragClipEndFrames(viewModel);
 
         // Track transfers are only allowed when moving the clip body.
         if (_effectClipDragMode == TimelineClipDragMode.Move)
@@ -1304,6 +1308,18 @@ public partial class MainWindow : Window
         viewModel.DeleteSelectedEffect();
     }
 
+    private void TimelineWorkspace_SizeChanged(
+    object? sender,
+    SizeChangedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        viewModel.TimelineViewport.UpdateViewportWidth(
+            e.NewSize.Width
+        );
+    }
+
     private void MainWindow_KeyDown(
     object? sender,
     KeyEventArgs e)
@@ -1320,6 +1336,47 @@ public partial class MainWindow : Window
         }
     }
 
+    private void RegisterCurrentDragClipEndFrames(
+    MainWindowViewModel viewModel)
+    {
+        // Register the audio clip being dragged or resized.
+        if (_draggedAudioClip != null)
+        {
+            viewModel.TimelineViewport.RegisterClipEndFrame(
+                _draggedAudioClip.StartFrame
+                + _draggedAudioClip.DurationFrames
+            );
+        }
+
+        // Register the effect clip being dragged or resized.
+        if (_draggedEffectClip != null)
+        {
+            viewModel.TimelineViewport.RegisterClipEndFrame(
+                _draggedEffectClip.StartFrame
+                + _draggedEffectClip.DurationFrames
+            );
+        }
+
+        // Register every clip participating in a group drag.
+        foreach (TimelineClipDragItem item in _draggedTimelineClips)
+        {
+            if (item.AudioClip != null)
+            {
+                viewModel.TimelineViewport.RegisterClipEndFrame(
+                    item.AudioClip.StartFrame
+                    + item.AudioClip.DurationFrames
+                );
+            }
+            else if (item.EffectClip != null)
+            {
+                viewModel.TimelineViewport.RegisterClipEndFrame(
+                    item.EffectClip.StartFrame
+                    + item.EffectClip.DurationFrames
+                );
+            }
+        }
+    }
+
     public MainWindow()
     {
         InitializeComponent();
@@ -1329,6 +1386,9 @@ public partial class MainWindow : Window
 
         // Associate it with the window.
         DataContext = viewModel;
+        viewModel.TimelineViewport.UpdateViewportWidth(
+            TimelineWorkspace.Bounds.Width
+        );
 
         // Render the preview.
         // Done here rather than in a ViewModel, since

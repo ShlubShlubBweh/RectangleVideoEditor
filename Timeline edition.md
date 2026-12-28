@@ -125,3 +125,17 @@ My motivation for this is as follow (from _projet C# (73)_) :
 
 Because `TimelineClipDragItem` objects hold the original start frame and track index of each dragged clip, changes performed through dragging won't persist until the dragging is over.
 Have 3 clips on different tracks, select them all, drag them so they all appear on the same track, then drag the dragged clip back to its original track : The other clips will also appear back on their respective original track.
+
+
+# Other
+
+---
+
+About clip scaling (projet C# (78)) :
+> MaximumTimelineFrame must represent the furthest frame boundary, not the index of the last frame. For example, a clip occupying frames 0 through 59 has its ending boundary at frame 60.
+
+`Timeline.MinimumZoomOutMarginPixels` `MinimumZoomOutMarginPixels`
+`Timeline.TimelineViewportState` `MaximumTimelineFrame`
+
+---
+

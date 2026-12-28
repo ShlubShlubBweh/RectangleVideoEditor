@@ -56,7 +56,8 @@ public class TimelineEffectViewModel :
     }
 
     public double Left =>
-        _timelineViewport.GetContentPixelPositionForFrame(Effect.StartFrame);
+        _timelineViewport.GetContentPixelPositionForFrame(StartFrame)
+            - _timelineViewport.HorizontalScrollOffsetPixels;
 
     public double Width =>
         _timelineViewport.GetPixelLengthForFrames(Effect.DurationFrames);
@@ -129,12 +130,12 @@ public class TimelineEffectViewModel :
     }
 
     public TimelineEffectViewModel(
-    TimelineEffect effect,
-    string displayName,
-    int framesPerSecond,
-    EffectScriptMetadata metadata,
-    Project project,
-    TimelineViewportState timelineViewport)
+        TimelineEffect effect,
+        string displayName,
+        int framesPerSecond,
+        EffectScriptMetadata metadata,
+        Project project,
+        TimelineViewportState timelineViewport)
     {
         Effect = effect;
         DisplayName = displayName;
@@ -210,6 +211,11 @@ public class TimelineEffectViewModel :
         {
             OnPropertyChanged(nameof(Left));
             OnPropertyChanged(nameof(Width));
+        }
+
+        if (e.PropertyName == nameof(TimelineViewportState.HorizontalScrollOffsetPixels))
+        {
+            OnPropertyChanged(nameof(Left));
         }
     }
 
