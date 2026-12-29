@@ -561,12 +561,13 @@
                 <Border Grid.Column="0"
                         Background="{StaticResource PanelBackgroundBrush}">
 
-                    <Grid RowDefinitions="28,*">
+                    <Grid RowDefinitions="52,*">
 
+                        <!-- Tracks header -->
                         <Border Grid.Row="0"
-                            Background="{StaticResource HeaderBackgroundBrush}"
-                            BorderBrush="{StaticResource DividerBrush}"
-                            BorderThickness="0,0,0,1">
+                                Background="{StaticResource HeaderBackgroundBrush}"
+                                BorderBrush="{StaticResource DividerBrush}"
+                                BorderThickness="0,0,0,1">
 
                             <Grid ColumnDefinitions="*,Auto,Auto">
                                 <TextBlock Grid.Column="0"
@@ -664,10 +665,21 @@
                     PointerReleased="TimelineClip_PointerReleased"
                     PointerWheelChanged="TimelineWorkspace_PointerWheelChanged">
 
-                    <Grid RowDefinitions="28,*">
+                    <Grid RowDefinitions="24,28,*">
+
+                        <!-- Timeline marker lane -->
+                        <Border Grid.Row="0"
+                                Background="{StaticResource HeaderBackgroundBrush}"
+                                BorderBrush="{StaticResource DividerBrush}"
+                                BorderThickness="0,0,0,1"
+                                ClipToBounds="True">
+
+                            <Canvas IsHitTestVisible="False"/>
+
+                        </Border>
 
                         <!-- Time ruler -->
-                        <Grid Grid.Row="0"
+                        <Grid Grid.Row="1"
                                 Background="{StaticResource HeaderBackgroundBrush}"
                                 ColumnDefinitions="*,*,*,*"
                                 ClipToBounds="True"
@@ -711,7 +723,7 @@
                         </Grid>
 
                         <!-- Vertically scrollable track lanes -->
-                        <Border Grid.Row="1"
+                        <Border Grid.Row="2"
                             ClipToBounds="True">
 
                             <Grid>
@@ -884,7 +896,7 @@
                 <ScrollBar Grid.Row="0"
                            Grid.Column="3"
                            Orientation="Vertical"
-                           Margin="0,28,0,0"
+                           Margin="0,52,0,0"
                            Minimum="0"
                            Maximum="{Binding TimelineViewport.MaximumVerticalScrollOffsetPixels}"
                            Value="{Binding TimelineViewport.VerticalScrollOffsetPixels, Mode=TwoWay}"
