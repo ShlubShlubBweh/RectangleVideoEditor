@@ -192,6 +192,27 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
 
     /// <summary>
+    /// Creates a marker at the specified timeline frame.
+    /// </summary>
+    public void AddTimelineMarker(int frame)
+    {
+        frame = Math.Max(0, frame);
+
+        var marker = new TimelineMarker
+        {
+            Name = $"Marker {Project.TimelineMarkers.Count + 1}",
+            Frame = frame,
+            CreationOrder = Project.NextTimelineMarkerCreationOrder
+        };
+
+        Project.NextTimelineMarkerCreationOrder++;
+
+        Project.TimelineMarkers.Add(marker);
+
+        TimelineViewport.RegisterTimelineFrame(frame);
+    }
+
+    /// <summary>
     /// Selects a track, optionally extending the current selection.
     /// </summary>
     public void SelectTrack(

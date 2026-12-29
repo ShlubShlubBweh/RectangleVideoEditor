@@ -1338,6 +1338,39 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+
+    private void TimelineMarkerLane_PointerPressed(
+        object? sender,
+        PointerPressedEventArgs e)
+    {
+        if (sender is not Control markerLane)
+            return;
+
+        // Only respond to left-button double-clicks.
+        if (!e.GetCurrentPoint(markerLane).Properties.IsLeftButtonPressed)
+            return;
+
+        if (e.ClickCount != 2)
+            return;
+
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        // Get the pointer's horizontal position relative to the marker lane.
+        var pointerPosition = e.GetPosition(markerLane);
+
+        // Convert the position into the nearest timeline frame.
+        int frame =
+            viewModel.TimelineViewport.GetFrameAtViewportPixelPosition(
+                pointerPosition.X
+            );
+
+        viewModel.AddTimelineMarker(frame);
+
+        e.Handled = true;
+    }
+
+
     private void DeleteSelectedEffect_Click(
         object? sender,
         RoutedEventArgs e)

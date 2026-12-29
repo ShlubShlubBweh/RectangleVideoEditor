@@ -369,6 +369,11 @@ public class TimelineViewportState : INotifyPropertyChanged
             );
         }
 
+        foreach (TimelineMarker marker in project.TimelineMarkers)
+        {
+            RegisterTimelineFrame(marker.Frame);
+        }
+
         OnPropertyChanged(nameof(MaximumTimelineFrame));
         OnPropertyChanged(nameof(ContentWidthPixels));
         OnPropertyChanged(nameof(MaximumHorizontalScrollOffsetPixels));
@@ -389,20 +394,30 @@ public class TimelineViewportState : INotifyPropertyChanged
     }
 
     /// <summary>
+    /// Updates the maximum timeline boundary when content
+    /// reaches a later frame.
+    /// </summary>
+    public void RegisterTimelineFrame(int frame)
+    {
+        if (frame <= MaximumTimelineFrame)
+            return;
+
+        MaximumTimelineFrame = frame;
+
+        OnPropertyChanged(nameof(MaximumTimelineFrame));
+        OnPropertyChanged(nameof(ContentWidthPixels));
+        OnPropertyChanged(nameof(MaximumHorizontalScrollOffsetPixels));
+    }
+
+    /// <summary>
     /// Updates the maximum timeline boundary when a clip
     /// reaches a later frame.
     /// </summary>
     public void RegisterClipEndFrame(int clipEndFrame)
     {
-        if (clipEndFrame <= MaximumTimelineFrame)
-            return;
-
-        MaximumTimelineFrame = clipEndFrame;
-        OnPropertyChanged(nameof(MaximumTimelineFrame));
-
-        OnPropertyChanged(nameof(ContentWidthPixels));
-        OnPropertyChanged(nameof(MaximumHorizontalScrollOffsetPixels));
+        RegisterTimelineFrame(clipEndFrame);
     }
+
 
     /// <summary>
     /// Changes the horizontal zoom while keeping the timeline cursor
