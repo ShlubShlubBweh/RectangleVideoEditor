@@ -82,6 +82,98 @@ internal class ProjectValidator
             }
         }
 
+
+        // Validate timeline markers.
+        if (project.TimelineMarkers == null)
+        {
+            errors.Add("Project timeline markers cannot be null.");
+        }
+        else
+        {
+            var markerIds = new HashSet<Guid>();
+            var markerCreationOrders = new HashSet<long>();
+
+            long maximumCreationOrder = -1;
+
+            for (int markerIndex = 0;
+                 markerIndex < project.TimelineMarkers.Count;
+                 markerIndex++)
+            {
+                var marker = project.TimelineMarkers[markerIndex];
+
+                if (marker == null)
+                {
+                    errors.Add(
+                        $"Timeline marker {markerIndex} is null."
+                    );
+                    continue;
+                }
+
+                if (marker.Id == Guid.Empty)
+                {
+                    errors.Add(
+                        $"Timeline marker {markerIndex} has an empty ID."
+                    );
+                }
+
+                if (!markerIds.Add(marker.Id))
+                {
+                    errors.Add(
+                        $"Timeline marker {markerIndex} has a duplicate ID."
+                    );
+                }
+
+                if (string.IsNullOrWhiteSpace(marker.Name))
+                {
+                    errors.Add(
+                        $"Timeline marker {markerIndex} has an invalid name."
+                    );
+                }
+
+                if (marker.Frame < 0)
+                {
+                    errors.Add(
+                        $"Timeline marker {markerIndex} has a negative frame."
+                    );
+                }
+
+                if (marker.CreationOrder < 0)
+                {
+                    errors.Add(
+                        $"Timeline marker {markerIndex} has an invalid creation order."
+                    );
+                }
+
+                if (!markerCreationOrders.Add(marker.CreationOrder))
+                {
+                    errors.Add(
+                        $"Timeline marker {markerIndex} has a duplicate creation order."
+                    );
+                }
+
+                maximumCreationOrder = Math.Max(
+                    maximumCreationOrder,
+                    marker.CreationOrder
+                );
+            }
+
+            if (project.NextTimelineMarkerCreationOrder < 0)
+            {
+                errors.Add(
+                    "The next timeline marker creation order cannot be negative."
+                );
+            }
+            else if (
+                project.NextTimelineMarkerCreationOrder <= maximumCreationOrder
+            )
+            {
+                errors.Add(
+                    "The next timeline marker creation order must be greater than every existing marker creation order."
+                );
+            }
+        }
+
+
         // Validate timeline effect track references.
         if (project.TimelineEffects == null)
         {
