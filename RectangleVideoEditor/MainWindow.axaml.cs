@@ -1360,7 +1360,9 @@ public partial class MainWindow : Window
         );
 
         viewModel.TimelineViewport.UpdateVerticalViewportHeight(
-            e.NewSize.Height - TimelineSettings.RulerHeight
+            e.NewSize.Height
+            - TimelineSettings.MarkerLaneHeight
+            - TimelineSettings.RulerHeight
         );
     }
 

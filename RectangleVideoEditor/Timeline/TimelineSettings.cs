@@ -17,6 +17,11 @@ public static class TimelineSettings
     public const double RulerHeight = 28.0;
 
     /// <summary>
+    /// The height of the timeline marker lane.
+    /// </summary>
+    public const double MarkerLaneHeight = 24.0;
+
+    /// <summary>
     /// The height of an individual timeline track.
     /// </summary>
     public const double TrackHeight = 28.0;
