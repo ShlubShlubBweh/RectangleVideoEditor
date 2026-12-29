@@ -98,8 +98,19 @@ public class TimelineViewportState : INotifyPropertyChanged
                 return;
 
             _verticalScrollOffsetPixels = value;
+
             OnPropertyChanged();
+            OnPropertyChanged(nameof(VerticalContentTranslationPixels));
         }
+    }
+
+    /// <summary>
+    /// The vertical translation applied to timeline track content,
+    /// measured in pixels.
+    /// </summary>
+    public double VerticalContentTranslationPixels
+    {
+        get => -VerticalScrollOffsetPixels;
     }
 
     /// <summary>
@@ -127,6 +138,50 @@ public class TimelineViewportState : INotifyPropertyChanged
             OnPropertyChanged();
             OnPropertyChanged(nameof(ContentWidthPixels));
             OnPropertyChanged(nameof(MaximumHorizontalScrollOffsetPixels));
+        }
+    }
+
+    private double _viewportHeightPixels;
+
+    /// <summary>
+    /// The visible height of the timeline tracks, measured in pixels.
+    /// Excludes the fixed time ruler.
+    /// </summary>
+    public double ViewportHeightPixels
+    {
+        get => _viewportHeightPixels;
+
+        private set
+        {
+            if (_viewportHeightPixels == value)
+                return;
+
+            _viewportHeightPixels = value;
+
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(MaximumVerticalScrollOffsetPixels));
+        }
+    }
+
+    private int _timelineTrackCount;
+
+    /// <summary>
+    /// The number of tracks currently displayed in the timeline.
+    /// </summary>
+    public int TimelineTrackCount
+    {
+        get => _timelineTrackCount;
+
+        private set
+        {
+            if (_timelineTrackCount == value)
+                return;
+
+            _timelineTrackCount = value;
+
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(ContentHeightPixels));
+            OnPropertyChanged(nameof(MaximumVerticalScrollOffsetPixels));
         }
     }
 
@@ -160,6 +215,25 @@ public class TimelineViewportState : INotifyPropertyChanged
     }
 
     /// <summary>
+    /// The total height of all timeline tracks, measured in pixels.
+    /// </summary>
+    public double ContentHeightPixels
+    {
+        get => TimelineTrackCount * TimelineSettings.TrackHeight;
+    }
+
+    /// <summary>
+    /// The greatest permitted vertical scroll offset, measured in pixels.
+    /// </summary>
+    public double MaximumVerticalScrollOffsetPixels
+    {
+        get => Math.Max(
+            0,
+            ContentHeightPixels - ViewportHeightPixels
+        );
+    }
+
+    /// <summary>
     /// Updates the visible width of the timeline workspace.
     /// </summary>
     public void UpdateViewportWidth(double viewportWidthPixels)
@@ -170,6 +244,34 @@ public class TimelineViewportState : INotifyPropertyChanged
         HorizontalScrollOffsetPixels = Math.Min(
             HorizontalScrollOffsetPixels,
             MaximumHorizontalScrollOffsetPixels
+        );
+    }
+
+    /// <summary>
+    /// Updates the visible height of the timeline tracks.
+    /// </summary>
+    public void UpdateVerticalViewportHeight(double viewportHeightPixels)
+    {
+        ViewportHeightPixels = Math.Max(0, viewportHeightPixels);
+
+        // Keep the current scroll position inside the new scrollable range.
+        VerticalScrollOffsetPixels = Math.Min(
+            VerticalScrollOffsetPixels,
+            MaximumVerticalScrollOffsetPixels
+        );
+    }
+
+    /// <summary>
+    /// Updates the number of timeline tracks.
+    /// </summary>
+    public void UpdateTimelineTrackCount(int trackCount)
+    {
+        TimelineTrackCount = Math.Max(0, trackCount);
+
+        // Keep the current scroll position inside the new scrollable range.
+        VerticalScrollOffsetPixels = Math.Min(
+            VerticalScrollOffsetPixels,
+            MaximumVerticalScrollOffsetPixels
         );
     }
 
@@ -269,7 +371,14 @@ public class TimelineViewportState : INotifyPropertyChanged
         );
 
         PixelsPerFrame = newPixelsPerFrame;
-        HorizontalScrollOffsetPixels = newHorizontalScrollOffset;
+
+        // Keep the scroll offset inside the new scrollable range.
+        // Zooming out can reduce the maximum permitted offset.
+        HorizontalScrollOffsetPixels = Math.Clamp(
+            newHorizontalScrollOffset,
+            0,
+            MaximumHorizontalScrollOffsetPixels
+        );
     }
 
     /// <summary>
