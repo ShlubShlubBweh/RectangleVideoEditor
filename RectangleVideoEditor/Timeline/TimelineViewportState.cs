@@ -23,7 +23,7 @@ public class TimelineViewportState : INotifyPropertyChanged
     /// </summary>
     private bool _fitToViewportWhenAvailable;
 
-    private int _timelineCursorFrame;
+    private int _timelineCursorFrame = 15;
 
     /// <summary>
     /// The timeline frame currently occupied by the playback cursor.
@@ -44,7 +44,29 @@ public class TimelineViewportState : INotifyPropertyChanged
             _timelineCursorFrame = clampedValue;
 
             OnPropertyChanged();
+            OnPropertyChanged(nameof(TimelineCursorViewportPixelPosition));
+            OnPropertyChanged(nameof(TimelineCursorHeadLeftPixelPosition));
         }
+    }
+
+    /// <summary>
+    /// The cursor's horizontal position inside the visible timeline workspace,
+    /// measured in pixels.
+    /// </summary>
+    public double TimelineCursorViewportPixelPosition
+    {
+        get =>
+            TimelineCursorFrame * PixelsPerFrame
+            - HorizontalScrollOffsetPixels;
+    }
+
+    /// <summary>
+    /// Used for centering the cursor head on the right frame.
+    /// Assumes that the head is 12 pixels wide.
+    /// </summary>
+    public double TimelineCursorHeadLeftPixelPosition
+    {
+        get => TimelineCursorViewportPixelPosition - 6.0;
     }
 
     private double _pixelsPerFrame;
@@ -66,6 +88,8 @@ public class TimelineViewportState : INotifyPropertyChanged
 
             OnPropertyChanged(nameof(ContentWidthPixels));
             OnPropertyChanged(nameof(MaximumHorizontalScrollOffsetPixels));
+            OnPropertyChanged(nameof(TimelineCursorViewportPixelPosition));
+            OnPropertyChanged(nameof(TimelineCursorHeadLeftPixelPosition));
         }
     }
 
@@ -84,7 +108,10 @@ public class TimelineViewportState : INotifyPropertyChanged
                 return;
 
             _horizontalScrollOffsetPixels = value;
+
             OnPropertyChanged();
+            OnPropertyChanged(nameof(TimelineCursorViewportPixelPosition));
+            OnPropertyChanged(nameof(TimelineCursorHeadLeftPixelPosition));
         }
     }
 
