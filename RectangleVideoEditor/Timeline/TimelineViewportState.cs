@@ -18,6 +18,11 @@ public class TimelineViewportState : INotifyPropertyChanged
     /// </summary>
     public const int DefaultMaximumTimelineFrame = 60;
 
+    /// <summary>
+    /// Records whether a project reset still needs to calculate its initial zoom because the workspace width wasn't available yet.
+    /// </summary>
+    private bool _fitToViewportWhenAvailable;
+
     private int _timelineCursorFrame;
 
     /// <summary>
@@ -240,11 +245,42 @@ public class TimelineViewportState : INotifyPropertyChanged
     {
         ViewportWidthPixels = Math.Max(0, viewportWidthPixels);
 
+        // The workspace may not have had a valid width when the project
+        // was initialized. Fit the timeline as soon as one becomes available.
+        if (_fitToViewportWhenAvailable
+            && ViewportWidthPixels > TimelineSettings.MinimumZoomOutMarginPixels)
+        {
+            FitTimelineToViewport();
+            _fitToViewportWhenAvailable = false;
+        }
+
         // Keep the current scroll position inside the new scrollable range.
         HorizontalScrollOffsetPixels = Math.Min(
             HorizontalScrollOffsetPixels,
             MaximumHorizontalScrollOffsetPixels
         );
+    }
+
+    /// <summary>
+    /// Sets the horizontal zoom so the entire timeline fits inside
+    /// the visible workspace, leaving the configured right margin.
+    /// </summary>
+    private void FitTimelineToViewport()
+    {
+        if (ViewportWidthPixels
+            <= TimelineSettings.MinimumZoomOutMarginPixels)
+        {
+            return;
+        }
+
+        if (MaximumTimelineFrame <= 0)
+            return;
+
+        PixelsPerFrame =
+            (ViewportWidthPixels - TimelineSettings.MinimumZoomOutMarginPixels)
+            / MaximumTimelineFrame;
+
+        HorizontalScrollOffsetPixels = 0;
     }
 
     /// <summary>
@@ -280,6 +316,9 @@ public class TimelineViewportState : INotifyPropertyChanged
     /// </summary>
     public void ResetForProject(Project project)
     {
+        // Set a temporary default scale.
+        // The actual initial zoom will be calculated after the
+        // maximum timeline frame has been determined.
         PixelsPerFrame =
             TimelineSettings.BasePixelsPerSecond
             / project.FramesPerSecond;
@@ -306,6 +345,20 @@ public class TimelineViewportState : INotifyPropertyChanged
         OnPropertyChanged(nameof(MaximumTimelineFrame));
         OnPropertyChanged(nameof(ContentWidthPixels));
         OnPropertyChanged(nameof(MaximumHorizontalScrollOffsetPixels));
+
+        // Calculate the initial zoom using the final timeline boundary.
+        if (ViewportWidthPixels
+            > TimelineSettings.MinimumZoomOutMarginPixels)
+        {
+            FitTimelineToViewport();
+            _fitToViewportWhenAvailable = false;
+        }
+        else
+        {
+            // The workspace width isn't available yet.
+            // UpdateViewportWidth() will perform the calculation later.
+            _fitToViewportWhenAvailable = true;
+        }
     }
 
     /// <summary>
@@ -341,10 +394,9 @@ public class TimelineViewportState : INotifyPropertyChanged
         if (MaximumTimelineFrame <= 0)
             return;
 
-        // Remember the cursor's current horizontal position in the viewport.
-        double cursorViewportPosition =
-            GetContentPixelPositionForFrame(TimelineCursorFrame)
-            - HorizontalScrollOffsetPixels;
+        // The desired horizontal position of the timeline cursor
+        // is the center of the visible workspace.
+        double cursorViewportPosition = viewportWidth / 2.0;
 
         // Calculate the minimum allowed scale.
         // The furthest timeline boundary must remain at least 10 pixels
@@ -362,7 +414,7 @@ public class TimelineViewportState : INotifyPropertyChanged
         // Calculate the scroll offset needed to preserve the cursor position.
         double newHorizontalScrollOffset =
             TimelineCursorFrame * newPixelsPerFrame
-                - cursorViewportPosition;
+            - cursorViewportPosition;
 
         // The timeline cannot scroll to a position before frame 0.
         newHorizontalScrollOffset = Math.Max(
