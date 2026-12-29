@@ -1302,6 +1302,42 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    private void TimelineRuler_PointerPressed(
+        object? sender,
+        PointerPressedEventArgs e)
+    {
+        // Only respond to left mouse clicks.
+        if (sender is not Control ruler)
+            return;
+
+        if (!e.GetCurrentPoint(ruler).Properties.IsLeftButtonPressed)
+            return;
+
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        // Get the pointer's horizontal position relative to the ruler.
+        var pointerPosition = e.GetPosition(ruler);
+
+        // Convert that position into the nearest timeline frame.
+        int frame =
+            viewModel.TimelineViewport.GetFrameAtViewportPixelPosition(
+                pointerPosition.X
+            );
+
+        // Keep the cursor inside the current timeline boundary.
+        frame = Math.Clamp(
+            frame,
+            0,
+            viewModel.TimelineViewport.MaximumTimelineFrame
+        );
+
+        // Reposition the timeline cursor.
+        viewModel.TimelineViewport.TimelineCursorFrame = frame;
+
+        e.Handled = true;
+    }
+
     private void DeleteSelectedEffect_Click(
         object? sender,
         RoutedEventArgs e)
