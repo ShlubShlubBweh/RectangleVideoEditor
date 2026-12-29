@@ -28,6 +28,8 @@
         <SolidColorBrush x:Key="TimelineClipPrimarySelectedBorderBrush" Color="#FFFFFFFF"/>
         <SolidColorBrush x:Key="SelectedTrackBrush" Color="#303F51"/>
         <SolidColorBrush x:Key="PrimarySelectedTrackBrush" Color="#405A78"/>
+        <SolidColorBrush x:Key="TimelineCursorHeadColor" Color="#FFFF00"/>
+        <SolidColorBrush x:Key="TimelineCursorLineColor" Color="#FFFF00"/>
 
         <!-- Borders and separators -->
         <SolidColorBrush x:Key="DividerBrush" Color="#444444"/>
