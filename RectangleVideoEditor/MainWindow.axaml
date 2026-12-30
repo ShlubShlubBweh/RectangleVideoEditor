@@ -704,12 +704,22 @@
                                                  PointerPressed="TimelineMarkerHead_PointerPressed"/>
 
                                             <!-- Marker name -->
-                                            <TextBlock Text="{Binding Marker.Name}"
+                                            <TextBlock Text="{Binding Name}"
                                                        Width="{Binding LabelWidth}"
                                                        Margin="3,0,0,0"
                                                        VerticalAlignment="Center"
                                                        Foreground="{StaticResource PrimaryTextBrush}"
-                                                       TextTrimming="None"/>
+                                                       TextTrimming="None"
+                                                       IsVisible="{Binding !IsEditing}"
+                                                       PointerPressed="TimelineMarkerName_PointerPressed"/>
+
+                                            <!-- Inline marker name editor -->
+                                            <TextBox Text="{Binding EditName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                     Width="{Binding LabelWidth}"
+                                                     Margin="3,0,0,0"
+                                                     VerticalAlignment="Center"
+                                                     IsVisible="{Binding IsEditing}"
+                                                     KeyDown="TimelineMarkerNameEditor_KeyDown"/>
 
                                         </StackPanel>
 

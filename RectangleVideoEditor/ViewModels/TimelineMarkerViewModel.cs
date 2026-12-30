@@ -17,6 +17,75 @@ public class TimelineMarkerViewModel : INotifyPropertyChanged
 
     public TimelineMarker Marker { get; }
 
+    public string Name => Marker.Name;
+
+    private bool _isEditing;
+
+    public bool IsEditing
+    {
+        get => _isEditing;
+        private set
+        {
+            if (_isEditing == value)
+                return;
+
+            _isEditing = value;
+            OnPropertyChanged();
+        }
+    }
+
+    private string _editName = string.Empty;
+
+    public string EditName
+    {
+        get => _editName;
+        set
+        {
+            if (_editName == value)
+                return;
+
+            _editName = value;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>
+    /// Begins editing the marker's name.
+    /// </summary>
+    public void BeginRename()
+    {
+        EditName = Marker.Name;
+        IsEditing = true;
+    }
+
+    /// <summary>
+    /// Confirms the edited marker name.
+    /// </summary>
+    public void ConfirmRename()
+    {
+        // Keep the previous name if the edited name is empty.
+        if (string.IsNullOrWhiteSpace(EditName))
+        {
+            CancelRename();
+            return;
+        }
+
+        Marker.Name = EditName.Trim();
+
+        OnPropertyChanged(nameof(Name));
+
+        IsEditing = false;
+    }
+
+    /// <summary>
+    /// Cancels the edit and restores the previous name.
+    /// </summary>
+    public void CancelRename()
+    {
+        EditName = Marker.Name;
+        IsEditing = false;
+    }
+
     private readonly TimelineViewportState _timelineViewport;
     private readonly IReadOnlyList<TimelineMarker> _allMarkers;
 
