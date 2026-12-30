@@ -126,6 +126,31 @@ My motivation for this is as follow (from _projet C# (73)_) :
 Because `TimelineClipDragItem` objects hold the original start frame and track index of each dragged clip, changes performed through dragging won't persist until the dragging is over.
 Have 3 clips on different tracks, select them all, drag them so they all appear on the same track, then drag the dragged clip back to its original track : The other clips will also appear back on their respective original track.
 
+# Markers
+
+Markers are points that represent a frame in the timeline.
+
+A marker is visually represented by the following set of visual elements :
+- A marker head located in the Marker lane, at that marker's frame.
+- A vertical line in the timeline clip workspace, at that marker's frame.
+- The marker's name, located next to its head.
+
+## Marker lane
+
+The marker lane is located above the ruler.
+
+## Interaction
+
+### Adding a marker
+
+To add a marker, double-click the **marker lane**, making sure to not click a marker head or a 
+
+### Renaming a marker
+
+### Moving a marker
+
+### Deleting a marker
+
 
 # Other
 
