@@ -1444,6 +1444,64 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    private void TimelineMarkerName_PointerPressed(
+        object? sender,
+        PointerPressedEventArgs e)
+    {
+        if (sender is not TextBlock markerName)
+            return;
+
+        if (!e.GetCurrentPoint(markerName).Properties.IsLeftButtonPressed)
+            return;
+
+        if (e.ClickCount != 2)
+            return;
+
+        if (markerName.DataContext is not TimelineMarkerViewModel marker)
+            return;
+
+        marker.BeginRename();
+
+        // Prevent the marker lane from interpreting this as marker creation.
+        e.Handled = true;
+
+        // Focus the editor that replaces this TextBlock.
+        if (markerName.Parent is StackPanel parent)
+        {
+            TextBox? editor = parent.Children
+                .OfType<TextBox>()
+                .FirstOrDefault();
+
+            if (editor != null)
+            {
+                editor.Focus();
+                editor.SelectAll();
+            }
+        }
+    }
+
+    private void TimelineMarkerNameEditor_KeyDown(
+        object? sender,
+        KeyEventArgs e)
+    {
+        if (sender is not TextBox editor)
+            return;
+
+        if (editor.DataContext is not TimelineMarkerViewModel marker)
+            return;
+
+        if (e.Key == Key.Enter)
+        {
+            marker.ConfirmRename();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            marker.CancelRename();
+            e.Handled = true;
+        }
+    }
+
     private void DeleteSelectedEffect_Click(
         object? sender,
         RoutedEventArgs e)
