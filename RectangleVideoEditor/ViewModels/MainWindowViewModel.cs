@@ -236,6 +236,20 @@ public class MainWindowViewModel : INotifyPropertyChanged
         }
     }
 
+    public void DeleteTimelineMarker(TimelineMarkerViewModel markerViewModel)
+    {
+        if (!TimelineMarkerViewModels.Contains(markerViewModel))
+            return;
+
+        Project.TimelineMarkers.Remove(markerViewModel.Marker);
+        TimelineMarkerViewModels.Remove(markerViewModel);
+
+        // Recalculate the available label widths of the remaining markers.
+        foreach (TimelineMarkerViewModel marker in TimelineMarkerViewModels)
+        {
+            marker.RefreshLayout();
+        }
+    }
 
     /// <summary>
     /// Selects a track, optionally extending the current selection.

@@ -687,6 +687,8 @@
                                     <Style Selector="ContentPresenter">
                                         <Setter Property="Canvas.Left"
                                                 Value="{Binding ViewportPosition}"/>
+                                        <Setter Property="Panel.ZIndex"
+                                                Value="{Binding ZIndex}"/>
                                     </Style>
                                 </ItemsControl.Styles>
 
@@ -701,7 +703,16 @@
                                                  Height="24"
                                                  Points="0,0 12,12 0,24"
                                                  Fill="{StaticResource TimelineMarkerHeadBrush}"
-                                                 PointerPressed="TimelineMarkerHead_PointerPressed"/>
+                                                 PointerPressed="TimelineMarkerHead_PointerPressed">
+
+                                                <Polygon.ContextMenu>
+                                                    <ContextMenu DataContext="{Binding}">
+                                                        <MenuItem Header="Delete marker"
+                                                                  Click="TimelineMarkerDelete_Click"/>
+                                                    </ContextMenu>
+                                                </Polygon.ContextMenu>
+
+                                            </Polygon>
 
                                             <!-- Marker name -->
                                             <TextBlock Text="{Binding Name}"
@@ -715,7 +726,7 @@
 
                                             <!-- Inline marker name editor -->
                                             <TextBox Text="{Binding EditName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                     Width="{Binding LabelWidth}"
+                                                     Width="{Binding EditingLabelWidth}"
                                                      Margin="3,0,0,0"
                                                      VerticalAlignment="Center"
                                                      IsVisible="{Binding IsEditing}"

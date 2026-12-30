@@ -1502,6 +1502,36 @@ public partial class MainWindow : Window
         }
     }
 
+    private void CancelMarkerRename(
+        MainWindowViewModel viewModel,
+        TimelineMarkerViewModel? exceptMarker = null)
+    {
+        foreach (TimelineMarkerViewModel marker
+                 in viewModel.TimelineMarkerViewModels)
+        {
+            if (marker != exceptMarker && marker.IsEditing)
+            {
+                marker.CancelRename();
+            }
+        }
+    }
+
+    private void TimelineMarkerDelete_Click(
+        object? sender,
+        RoutedEventArgs e)
+    {
+        if (sender is not MenuItem menuItem)
+            return;
+
+        if (menuItem.DataContext is not TimelineMarkerViewModel marker)
+            return;
+
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        viewModel.DeleteTimelineMarker(marker);
+    }
+
     private void DeleteSelectedEffect_Click(
         object? sender,
         RoutedEventArgs e)
@@ -1530,9 +1560,23 @@ public partial class MainWindow : Window
         );
     }
 
+    private void MainWindow_PointerPressed(
+        object? sender,
+        PointerPressedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        // Clicking inside the active editor should not cancel editing.
+        if (e.Source is TextBox)
+            return;
+
+        CancelMarkerRename(viewModel);
+    }
+
     private void MainWindow_KeyDown(
-    object? sender,
-    KeyEventArgs e)
+        object? sender,
+        KeyEventArgs e)
     {
         if (e.Key == Key.Delete &&
             e.KeyModifiers.HasFlag(KeyModifiers.Control))
@@ -1547,7 +1591,7 @@ public partial class MainWindow : Window
     }
 
     private void RegisterCurrentDragClipEndFrames(
-    MainWindowViewModel viewModel)
+        MainWindowViewModel viewModel)
     {
         // Register the audio clip being dragged or resized.
         if (_draggedAudioClip != null)
@@ -1590,6 +1634,13 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        AddHandler(
+            InputElement.PointerPressedEvent,
+            MainWindow_PointerPressed,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true
+        );
 
         // Create the ViewModel.
         var viewModel = new MainWindowViewModel();

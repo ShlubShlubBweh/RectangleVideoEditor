@@ -31,6 +31,7 @@ public class TimelineMarkerViewModel : INotifyPropertyChanged
 
             _isEditing = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(ZIndex));
         }
     }
 
@@ -48,6 +49,10 @@ public class TimelineMarkerViewModel : INotifyPropertyChanged
             OnPropertyChanged();
         }
     }
+
+    // Used to render the marker on top of all other markers if it
+    // is being edited.
+    public int ZIndex => IsEditing ? 1 : 0;
 
     /// <summary>
     /// Begins editing the marker's name.
@@ -151,6 +156,19 @@ public class TimelineMarkerViewModel : INotifyPropertyChanged
             );
         }
     }
+
+    /// <summary>
+    /// The maximum width available while editing the marker's name.
+    /// This ignores other markers and only respects the lane's right edge.
+    /// </summary>
+    public double EditingLabelWidth =>
+        Math.Max(
+            0,
+            _timelineViewport.ViewportWidthPixels
+            - ViewportPosition
+            - MarkerHeadWidth
+            - LabelSpacing
+        );
 
     /// <summary>
     /// Updates the marker's timeline position.
