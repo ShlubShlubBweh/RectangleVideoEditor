@@ -91,9 +91,7 @@ internal class ProjectValidator
         else
         {
             var markerIds = new HashSet<Guid>();
-            var markerCreationOrders = new HashSet<long>();
-
-            long maximumCreationOrder = -1;
+            var markerNumbers = new HashSet<long>();
 
             for (int markerIndex = 0;
                  markerIndex < project.TimelineMarkers.Count;
@@ -137,39 +135,19 @@ internal class ProjectValidator
                     );
                 }
 
-                if (marker.CreationOrder < 0)
+                if (marker.MarkerNumber < 1)
                 {
                     errors.Add(
-                        $"Timeline marker {markerIndex} has an invalid creation order."
+                        $"Timeline marker {markerIndex} has an invalid marker number."
                     );
                 }
 
-                if (!markerCreationOrders.Add(marker.CreationOrder))
+                if (!markerNumbers.Add(marker.MarkerNumber))
                 {
                     errors.Add(
-                        $"Timeline marker {markerIndex} has a duplicate creation order."
+                        $"Timeline marker {markerIndex} has a duplicate marker number."
                     );
                 }
-
-                maximumCreationOrder = Math.Max(
-                    maximumCreationOrder,
-                    marker.CreationOrder
-                );
-            }
-
-            if (project.NextTimelineMarkerCreationOrder < 0)
-            {
-                errors.Add(
-                    "The next timeline marker creation order cannot be negative."
-                );
-            }
-            else if (
-                project.NextTimelineMarkerCreationOrder <= maximumCreationOrder
-            )
-            {
-                errors.Add(
-                    "The next timeline marker creation order must be greater than every existing marker creation order."
-                );
             }
         }
 

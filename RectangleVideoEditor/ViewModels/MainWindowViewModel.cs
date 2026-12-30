@@ -202,25 +202,46 @@ public class MainWindowViewModel : INotifyPropertyChanged
     /// </summary>
     public void AddTimelineMarker(int frame)
     {
-        // Keep the marker inside the current timeline boundaries.
         frame = Math.Clamp(
             frame,
             0,
             TimelineViewport.MaximumTimelineFrame
         );
 
+        // Find the smallest positive marker number that is not already used.
+        var usedMarkerNumbers = Project.TimelineMarkers
+            .Select(marker => marker.MarkerNumber)
+            .ToHashSet();
+
+        long markerNumber = 1;
+
+        while (usedMarkerNumbers.Contains(markerNumber))
+        {
+            markerNumber++;
+        }
+
         var marker = new TimelineMarker
         {
-            Name = $"Marker {Project.TimelineMarkers.Count + 1}",
+            Name = $"Marker {markerNumber}",
             Frame = frame,
-            CreationOrder = Project.NextTimelineMarkerCreationOrder
+            MarkerNumber = markerNumber
         };
-
-        Project.NextTimelineMarkerCreationOrder++;
 
         Project.TimelineMarkers.Add(marker);
 
-        TimelineMarkerViewModels.Add(
+        // Insert the new ViewModel according to marker drawing priority.
+        int insertionIndex = 0;
+
+        while (
+            insertionIndex < TimelineMarkerViewModels.Count
+            && TimelineMarkerViewModels[insertionIndex].Marker.MarkerNumber
+                < marker.MarkerNumber)
+        {
+            insertionIndex++;
+        }
+
+        TimelineMarkerViewModels.Insert(
+            insertionIndex,
             new TimelineMarkerViewModel(
                 marker,
                 TimelineViewport,
@@ -229,7 +250,6 @@ public class MainWindowViewModel : INotifyPropertyChanged
         );
 
         // Recalculate the available label width of every marker.
-        // The newly created marker may clip an existing marker's name.
         foreach (TimelineMarkerViewModel markerViewModel in TimelineMarkerViewModels)
         {
             markerViewModel.RefreshLayout();
@@ -939,7 +959,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
         TimelineMarkerViewModels.Clear();
 
         foreach (var marker in Project.TimelineMarkers
-            .OrderBy(marker => marker.CreationOrder))
+            .OrderBy(marker => marker.MarkerNumber))
         {
             TimelineMarkerViewModels.Add(
                 new TimelineMarkerViewModel(

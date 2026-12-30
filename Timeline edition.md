@@ -140,3 +140,7 @@ About clip scaling (projet C# (78)) :
 ---
 
 Markers, Marker lane
+
+---
+
+Marker number instead of creation order
