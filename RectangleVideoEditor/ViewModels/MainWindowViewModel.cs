@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using RectangleVideoEditor.Models;
 using RectangleVideoEditor.Preview;
@@ -55,6 +56,10 @@ public class MainWindowViewModel : INotifyPropertyChanged
     // All currently selected timeline clips, regardless of their type.
     public ObservableCollection<ITimelineClipViewModel> SelectedTimelineClips
     { get; } = new();
+
+    // The collection of viewmodels for the markers in the timeline.
+    public ObservableCollection<TimelineMarkerViewModel> TimelineMarkerViewModels { get; }
+        = new();
 
     /// <summary>
     /// Stores the timeline's viewport and coordinate state.
@@ -214,6 +219,21 @@ public class MainWindowViewModel : INotifyPropertyChanged
         Project.NextTimelineMarkerCreationOrder++;
 
         Project.TimelineMarkers.Add(marker);
+
+        TimelineMarkerViewModels.Add(
+            new TimelineMarkerViewModel(
+                marker,
+                TimelineViewport,
+                Project.TimelineMarkers
+            )
+        );
+
+        // Recalculate the available label width of every marker.
+        // The newly created marker may clip an existing marker's name.
+        foreach (TimelineMarkerViewModel markerViewModel in TimelineMarkerViewModels)
+        {
+            markerViewModel.RefreshLayout();
+        }
     }
 
 
@@ -897,6 +917,21 @@ public class MainWindowViewModel : INotifyPropertyChanged
                     effectScript.Metadata,
                     Project,
                     TimelineViewport
+                )
+            );
+        }
+
+        // Populate the marker collection.
+        TimelineMarkerViewModels.Clear();
+
+        foreach (var marker in Project.TimelineMarkers
+            .OrderBy(marker => marker.CreationOrder))
+        {
+            TimelineMarkerViewModels.Add(
+                new TimelineMarkerViewModel(
+                    marker,
+                    TimelineViewport,
+                    Project.TimelineMarkers
                 )
             );
         }

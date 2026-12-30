@@ -675,7 +675,48 @@
                                 ClipToBounds="True"
                                 PointerPressed="TimelineMarkerLane_PointerPressed">
 
-                            <Canvas IsHitTestVisible="False"/>
+                            <ItemsControl ItemsSource="{Binding TimelineMarkerViewModels}">
+
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <Canvas ClipToBounds="True"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+
+                                <ItemsControl.Styles>
+                                    <Style Selector="ContentPresenter">
+                                        <Setter Property="Canvas.Left"
+                                                Value="{Binding ViewportPosition}"/>
+                                    </Style>
+                                </ItemsControl.Styles>
+
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="viewModels:TimelineMarkerViewModel">
+
+                                        <StackPanel Orientation="Horizontal"
+                                                    Height="24"
+                                                    IsHitTestVisible="False">
+
+                                            <!-- Marker head -->
+                                            <Polygon Width="12"
+                                                     Height="24"
+                                                     Points="0,0 12,12 0,24"
+                                                     Fill="{StaticResource TimelineMarkerHeadBrush}"/>
+
+                                            <!-- Marker name -->
+                                            <TextBlock Text="{Binding Marker.Name}"
+                                                       Width="{Binding LabelWidth}"
+                                                       Margin="3,0,0,0"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{StaticResource PrimaryTextBrush}"
+                                                       TextTrimming="None"/>
+
+                                        </StackPanel>
+
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+
+                            </ItemsControl>
 
                         </Border>
 
@@ -862,10 +903,38 @@
 
                                 </StackPanel>
 
-                                <!-- Vertical timeline cursor -->
                                 <Canvas IsHitTestVisible="False"
                                         ClipToBounds="True">
 
+                                    <!-- Vertical timeline marker lines -->
+                                    <ItemsControl ItemsSource="{Binding TimelineMarkerViewModels}">
+
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <Canvas ClipToBounds="True"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+
+                                        <ItemsControl.Styles>
+                                            <Style Selector="ContentPresenter">
+                                                <Setter Property="Canvas.Left"
+                                                        Value="{Binding ViewportPosition}"/>
+                                            </Style>
+                                        </ItemsControl.Styles>
+
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="viewModels:TimelineMarkerViewModel">
+
+                                                <Rectangle Width="1"
+                                                            Height="{Binding LineHeight}"
+                                                            Fill="{StaticResource TimelineMarkerHeadBrush}"/>
+
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+
+                                    </ItemsControl>
+                                    
+                                    <!-- Vertical timeline cursor -->
                                     <Rectangle Width="1"
                                                Height="{Binding TimelineViewport.ViewportHeightPixels}"
                                                Fill="{StaticResource TimelineCursorLineColor}"
