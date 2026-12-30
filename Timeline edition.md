@@ -136,7 +136,8 @@ This property is primarily meant as an **indicator of the latest "meaningful" fr
 - conveniently clamping the effective frame range of various actions (timeline cursor range, marker creation/movement range, etc.)
 
 To calculate `MaximumTimelineFrame`, the program first uses a default value (`DefaultMaximumTimelineFrame` in the same class, currently `60`).
-Then, in the active session, clip interactions such as create/resize/move/load project will calculate `clipStart + clipDuration`, and will pass this value to `RegisterClipEndFrame()` in `TimelineViewportState.cs`. If the value is higher than the current `MaximumTimelineFrame`, then the later overrides the former.
+Then, in the active session, clip interactions such as create/resize/move/load project will calculate `clipStart + clipDuration` (this is the frame after the clip's last frame (its boundary)), and will pass this value to `RegisterClipEndFrame()` in `TimelineViewportState.cs`.
+If the value is higher than the current `MaximumTimelineFrame`, then the later overrides the former.
 
 `MaximumTimeline` is not project-persistent ; it resets then gets recalculated upon creating/loading a project.
 

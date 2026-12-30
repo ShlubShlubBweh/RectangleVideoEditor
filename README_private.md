@@ -18,19 +18,15 @@ Might update that, but ask ChatGPT first whether it would be worth.
 
 ---
 
-Screen clear using a single screen-wide rectangle
+Screen clear using a single screen-wide rectangle (required, would dig in the rectangle budget)
 
 ---
 
-If I require effect parameters to specify a value type for each field, then I might wanna add a custom "rectanglePaletteColor" type.
+If I require effect parameters to specify a value type for each field, then I might wanna add a custom "rectanglePaletteColor" type for effect arguments.
 
 ---
 
 When the clip UI and effect clip properties UI is more developped, add a symbol on effect clips to indicate when they're missing a required asset. Click on this symbol to open the effect's properties.
-
----
-
-Add UI interactivity with clip rectangles : For now, dragging, resizing.
 
 # Remarks
 

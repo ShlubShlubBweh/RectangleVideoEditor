@@ -41,4 +41,9 @@ public static class TimelineSettings
     /// The zoom multiplier applied for each mouse wheel step.
     /// </summary>
     public const double ZoomFactorPerWheelStep = 1.1;
+
+    /// <summary>
+    /// The maximum pixel distance at which a timeline element can snap.
+    /// </summary>
+    public const double SnapRangePixels = 10.0;
 }
