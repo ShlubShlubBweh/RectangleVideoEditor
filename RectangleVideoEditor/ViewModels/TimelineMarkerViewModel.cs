@@ -54,7 +54,10 @@ public class TimelineMarkerViewModel : INotifyPropertyChanged
         get
         {
             double nextMarkerPosition = _allMarkers
-                .Where(marker => marker.Frame > Marker.Frame)
+                .Where(marker =>
+                    marker.Frame > Marker.Frame
+                    || (marker.Frame == Marker.Frame
+                        && marker.CreationOrder > Marker.CreationOrder))
                 .Select(marker =>
                     marker.Frame * _timelineViewport.PixelsPerFrame
                     - _timelineViewport.HorizontalScrollOffsetPixels)
@@ -78,6 +81,22 @@ public class TimelineMarkerViewModel : INotifyPropertyChanged
                 Math.Min(availableWidth, laneRemainingWidth)
             );
         }
+    }
+
+    /// <summary>
+    /// Updates the marker's timeline position.
+    /// </summary>
+    public void SetFrame(int frame)
+    {
+        Marker.Frame = Math.Clamp(
+            frame,
+            0,
+            _timelineViewport.MaximumTimelineFrame
+        );
+
+        RefreshLayout();
+
+        OnPropertyChanged(nameof(ViewportPosition));
     }
 
     /// <summary>
