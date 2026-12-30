@@ -1377,6 +1377,42 @@ public partial class MainWindow : Window
             viewModel.TimelineViewport.MaximumTimelineFrame
         );
 
+        // Clear any previous snap target.
+        viewModel.TimelineSnapping.SetActiveSnapAnchor(null);
+
+        // Attempt to snap the cursor to an available timeline anchor.
+        if (viewModel.TimelineSnapping.IsEnabled)
+        {
+            var movingFrames = new[] { frame };
+
+            var anchors = viewModel.TimelineSnapping.GetAnchors(
+                viewModel.Project,
+                viewModel.TimelineViewport
+            );
+
+            if (viewModel.TimelineSnapping.TryFindSnap(
+                movingFrames,
+                anchors,
+                viewModel.TimelineViewport.PixelsPerFrame,
+                null,
+                out int frameOffset,
+                out TimelineSnapAnchor? activeAnchor))
+            {
+                frame += frameOffset;
+
+                viewModel.TimelineSnapping.SetActiveSnapAnchor(
+                    activeAnchor
+                );
+            }
+        }
+
+        // Keep the cursor inside the current timeline boundary.
+        frame = Math.Clamp(
+            frame,
+            0,
+            viewModel.TimelineViewport.MaximumTimelineFrame
+        );
+
         // Reposition the timeline cursor.
         viewModel.TimelineViewport.TimelineCursorFrame = frame;
 
