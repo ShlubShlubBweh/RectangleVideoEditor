@@ -66,6 +66,11 @@ public class MainWindowViewModel : INotifyPropertyChanged
     /// </summary>
     public TimelineViewportState TimelineViewport { get; } = new();
 
+    /// <summary>
+    /// Stores the timeline's snapping settings and current snap target.
+    /// </summary>
+    public TimelineSnappingState TimelineSnapping { get; } = new();
+
     private TimelineEffectViewModel? _selectedEffect;
 
     private ITimelineClipViewModel? _primarySelectedTimelineClip;
