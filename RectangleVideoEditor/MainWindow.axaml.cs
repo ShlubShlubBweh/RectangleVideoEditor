@@ -39,6 +39,7 @@ public partial class MainWindow : Window
         public TimelineEffectViewModel? EffectClip { get; }
 
         public int OriginalStartFrame { get; }
+        public int OriginalEndFrame { get; }
         public int OriginalTrackIndex { get; }
 
         public TimelineClipDragItem(
@@ -47,6 +48,7 @@ public partial class MainWindow : Window
         {
             AudioClip = clip;
             OriginalStartFrame = clip.StartFrame;
+            OriginalEndFrame = clip.StartFrame + clip.DurationFrames;
             OriginalTrackIndex = originalTrackIndex;
         }
 
@@ -56,6 +58,7 @@ public partial class MainWindow : Window
         {
             EffectClip = clip;
             OriginalStartFrame = clip.StartFrame;
+            OriginalEndFrame = clip.StartFrame + clip.DurationFrames;
             OriginalTrackIndex = originalTrackIndex;
         }
 
@@ -817,10 +820,13 @@ public partial class MainWindow : Window
     /// Moves every captured clip by the same horizontal frame offset.
     /// </summary>
     private void MoveSelectedTimelineClipsHorizontally(
+        MainWindowViewModel viewModel,
         int desiredAnchorStartFrame)
     {
         if (_draggedTimelineClips.Count == 0)
             return;
+
+        viewModel.TimelineSnapping.SetActiveSnapAnchor(null);
 
         // Calculate the requested movement relative to the anchor's
         // original position, rather than its current position.
@@ -837,6 +843,91 @@ public partial class MainWindow : Window
             frameDelta,
             -earliestStartFrame
         );
+
+        if (viewModel.TimelineSnapping.IsEnabled)
+        {
+            // Identify the actual clip used to initiate this drag.
+            TimelineClipDragItem? anchorItem =
+                _draggedTimelineClips.FirstOrDefault(
+                    clip =>
+                        ReferenceEquals(clip.AudioClip, _draggedAudioClip)
+                        || ReferenceEquals(clip.EffectClip, _draggedEffectClip)
+                );
+
+            if (anchorItem != null)
+            {
+                // Build the four moving points in their required priority order.
+                int leftmostFrame = _draggedTimelineClips.Min(
+                    clip => clip.OriginalStartFrame
+                ) + frameDelta;
+
+                int anchorStartFrame =
+                    anchorItem.OriginalStartFrame + frameDelta;
+
+                int anchorEndFrame =
+                    anchorItem.OriginalEndFrame + frameDelta;
+
+                int rightmostFrame = _draggedTimelineClips.Max(
+                    clip => clip.OriginalEndFrame
+                ) + frameDelta;
+
+                int[] movingFrames =
+                {
+                leftmostFrame,
+                anchorStartFrame,
+                anchorEndFrame,
+                rightmostFrame
+            };
+
+                var anchors = viewModel.TimelineSnapping.GetAnchors(
+                    viewModel.Project,
+                    viewModel.TimelineViewport
+                );
+
+                // Exclude boundaries belonging to clips in the moving group.
+                bool IsEligibleAnchor(TimelineSnapAnchor anchor)
+                {
+                    foreach (TimelineClipDragItem clip in _draggedTimelineClips)
+                    {
+                        if (clip.AudioClip != null &&
+                            ReferenceEquals(anchor.Source, clip.AudioClip.Clip))
+                        {
+                            return false;
+                        }
+
+                        if (clip.EffectClip != null &&
+                            ReferenceEquals(anchor.Source, clip.EffectClip.Effect))
+                        {
+                            return false;
+                        }
+                    }
+
+                    return true;
+                }
+
+                if (viewModel.TimelineSnapping.TryFindSnap(
+                    movingFrames,
+                    anchors,
+                    viewModel.TimelineViewport.PixelsPerFrame,
+                    IsEligibleAnchor,
+                    out int snapOffset,
+                    out TimelineSnapAnchor? activeAnchor))
+                {
+                    // Do not allow snapping to move any group member
+                    // before frame zero.
+                    int snappedFrameDelta = frameDelta + snapOffset;
+
+                    if (snappedFrameDelta >= -earliestStartFrame)
+                    {
+                        frameDelta = snappedFrameDelta;
+
+                        viewModel.TimelineSnapping.SetActiveSnapAnchor(
+                            activeAnchor
+                        );
+                    }
+                }
+            }
+        }
 
         // Apply the same movement to every clip.
         foreach (TimelineClipDragItem clip in _draggedTimelineClips)
@@ -1146,6 +1237,7 @@ public partial class MainWindow : Window
                 case TimelineClipDragMode.Move:
                     {
                         MoveSelectedTimelineClipsHorizontally(
+                            audioViewModel,
                             audioDesiredFrame
                         );
 
@@ -1256,6 +1348,7 @@ public partial class MainWindow : Window
             case TimelineClipDragMode.Move:
                 {
                     MoveSelectedTimelineClipsHorizontally(
+                        viewModel,
                         desiredFrame
                     );
 
