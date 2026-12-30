@@ -1070,6 +1070,40 @@ public partial class MainWindow : Window
                 markerViewModel.TimelineViewport
                     .GetFrameAtViewportPixelPosition(markerDesiredX);
 
+            // Clear the previous snap target.
+            markerViewModel.TimelineSnapping.SetActiveSnapAnchor(null);
+
+            // Apply snapping when enabled.
+            if (markerViewModel.TimelineSnapping.IsEnabled)
+            {
+                var movingFrames = new[] { markerDesiredFrame };
+
+                var anchors = markerViewModel.TimelineSnapping.GetAnchors(
+                    markerViewModel.Project,
+                    markerViewModel.TimelineViewport
+                );
+
+                if (markerViewModel.TimelineSnapping.TryFindSnap(
+                    movingFrames,
+                    anchors,
+                    markerViewModel.TimelineViewport.PixelsPerFrame,
+                    anchor =>
+                        anchor.Type != TimelineSnapAnchorType.Marker
+                        || !ReferenceEquals(
+                            anchor.Source,
+                            _draggedTimelineMarker.Marker
+                        ),
+                    out int frameOffset,
+                    out TimelineSnapAnchor? activeAnchor))
+                {
+                    markerDesiredFrame += frameOffset;
+
+                    markerViewModel.TimelineSnapping.SetActiveSnapAnchor(
+                        activeAnchor
+                    );
+                }
+            }
+
             // Update the marker's position.
             _draggedTimelineMarker.SetFrame(markerDesiredFrame);
 
@@ -1120,8 +1154,15 @@ public partial class MainWindow : Window
 
                 case TimelineClipDragMode.ResizeLeft:
                     {
-                        int newStartFrame = Math.Clamp(
+                        int snappedFrame = GetSnappedClipEdgeFrame(
+                            audioViewModel,
                             audioDesiredFrame,
+                            _draggedAudioClip.Clip,
+                            TimelineSnapAnchorType.ClipStart
+                        );
+
+                        int newStartFrame = Math.Clamp(
+                            snappedFrame,
                             0,
                             _audioDragOriginalEndFrame - 1
                         );
@@ -1135,8 +1176,15 @@ public partial class MainWindow : Window
 
                 case TimelineClipDragMode.ResizeRight:
                     {
-                        int newEndFrame = Math.Max(
+                        int snappedFrame = GetSnappedClipEdgeFrame(
+                            audioViewModel,
                             audioDesiredFrame,
+                            _draggedAudioClip.Clip,
+                            TimelineSnapAnchorType.ClipEnd
+                        );
+
+                        int newEndFrame = Math.Max(
+                            snappedFrame,
                             _draggedAudioClip.StartFrame + 1
                         );
 
@@ -1216,10 +1264,17 @@ public partial class MainWindow : Window
 
             case TimelineClipDragMode.ResizeLeft:
                 {
+                    int snappedFrame = GetSnappedClipEdgeFrame(
+                        viewModel,
+                        desiredFrame,
+                        _draggedEffectClip.Effect,
+                        TimelineSnapAnchorType.ClipStart
+                    );
+
                     // Keep the original right edge fixed.
                     // The left edge cannot reach or pass that right edge.
                     int newStartFrame = Math.Clamp(
-                        desiredFrame,
+                        snappedFrame,
                         0,
                         _effectDragOriginalEndFrame - 1
                     );
@@ -1233,10 +1288,17 @@ public partial class MainWindow : Window
 
             case TimelineClipDragMode.ResizeRight:
                 {
+                    int snappedFrame = GetSnappedClipEdgeFrame(
+                        viewModel,
+                        desiredFrame,
+                        _draggedEffectClip.Effect,
+                        TimelineSnapAnchorType.ClipEnd
+                    );
+
                     // Keep the original start frame fixed.
                     // The duration must remain at least one frame.
                     int newEndFrame = Math.Max(
-                        desiredFrame,
+                        snappedFrame,
                         _draggedEffectClip.StartFrame + 1
                     );
 
@@ -1297,6 +1359,42 @@ public partial class MainWindow : Window
         _draggedTimelineMarker = null;
         _dragPointer = null;
         _draggedTimelineClips.Clear();
+    }
+
+    private int GetSnappedClipEdgeFrame(
+        MainWindowViewModel viewModel,
+        int desiredFrame,
+        object clipSource,
+        TimelineSnapAnchorType movingEdgeType)
+    {
+        viewModel.TimelineSnapping.SetActiveSnapAnchor(null);
+
+        if (!viewModel.TimelineSnapping.IsEnabled)
+            return desiredFrame;
+
+        var movingFrames = new[] { desiredFrame };
+
+        var anchors = viewModel.TimelineSnapping.GetAnchors(
+            viewModel.Project,
+            viewModel.TimelineViewport
+        );
+
+        if (viewModel.TimelineSnapping.TryFindSnap(
+            movingFrames,
+            anchors,
+            viewModel.TimelineViewport.PixelsPerFrame,
+            anchor =>
+                anchor.Type != movingEdgeType
+                || !ReferenceEquals(anchor.Source, clipSource),
+            out int frameOffset,
+            out TimelineSnapAnchor? activeAnchor))
+        {
+            viewModel.TimelineSnapping.SetActiveSnapAnchor(activeAnchor);
+
+            return desiredFrame + frameOffset;
+        }
+
+        return desiredFrame;
     }
 
     private void TimelineClip_PointerMovedOver(object? sender, PointerEventArgs e)
