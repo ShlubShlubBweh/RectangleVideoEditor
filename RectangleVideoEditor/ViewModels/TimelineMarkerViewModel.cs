@@ -131,7 +131,7 @@ public class TimelineMarkerViewModel : INotifyPropertyChanged
                 .Where(marker =>
                     marker.Frame > Marker.Frame
                     || (marker.Frame == Marker.Frame
-                        && marker.CreationOrder > Marker.CreationOrder))
+                        && marker.MarkerNumber > Marker.MarkerNumber))
                 .Select(marker =>
                     marker.Frame * _timelineViewport.PixelsPerFrame
                     - _timelineViewport.HorizontalScrollOffsetPixels)

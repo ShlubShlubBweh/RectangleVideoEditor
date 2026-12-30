@@ -1,5 +1,5 @@
-﻿
-using System;
+﻿using System;
+using System.Text.Json.Serialization;
 
 namespace RectangleVideoEditor.Models;
 
@@ -24,8 +24,16 @@ public class TimelineMarker
     public int Frame { get; set; }
 
     /// <summary>
-    /// Determines the drawing order of this marker.
-    /// Higher values are drawn later, on top of earlier markers.
+    /// Determines the marker's drawing priority.
+    /// Higher values are drawn later, on top of lower values.
     /// </summary>
-    public long CreationOrder { get; set; }
+    public long MarkerNumber { get; set; }
+
+    /// <summary>
+    /// Temporarily stores the old CreationOrder value when loading
+    /// a project created before MarkerNumber was introduced.
+    /// </summary>
+    [JsonPropertyName("CreationOrder")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? LegacyCreationOrder { get; set; }
 }

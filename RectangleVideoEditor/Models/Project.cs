@@ -46,9 +46,6 @@ public class Project
     // All markers placed on the project's timeline.
     public List<TimelineMarker> TimelineMarkers { get; set; } = new();
 
-    // The creation order assigned to the next timeline marker.
-    public long NextTimelineMarkerCreationOrder { get; set; }
-
     // All audio files available to the project.
     public ObservableCollection<AudioAsset> AudioAssets { get; set; } = new();
 }

@@ -51,6 +51,8 @@ public sealed class ProjectPersistenceService
                 "The project file does not contain valid project data.");
         }
 
+        MigrateTimelineMarkers(project);
+
         project.Paths = paths;
 
         return project;
@@ -66,5 +68,18 @@ public sealed class ProjectPersistenceService
         options.Converters.Add(new JsonObjectValueConverter());
 
         return options;
+    }
+
+    // Ensures older projects retain their existing marker drawing order.
+    private static void MigrateTimelineMarkers(Project project)
+    {
+        foreach (TimelineMarker marker in project.TimelineMarkers)
+        {
+            if (marker.LegacyCreationOrder.HasValue)
+            {
+                marker.MarkerNumber = marker.LegacyCreationOrder.Value + 1;
+                marker.LegacyCreationOrder = null;
+            }
+        }
     }
 }
