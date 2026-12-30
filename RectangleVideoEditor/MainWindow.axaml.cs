@@ -131,8 +131,8 @@ public partial class MainWindow : Window
     // Called whenever the pointer hovers the video preview viewport,
     // and there's a mouse wheel input.
     private void PreviewViewport_PointerWheelChanged(
-    object? sender,
-    PointerWheelEventArgs e)
+        object? sender,
+        PointerWheelEventArgs e)
     {
         if (DataContext is not MainWindowViewModel viewModel)
             return;
