@@ -672,7 +672,8 @@
                                 Background="{StaticResource HeaderBackgroundBrush}"
                                 BorderBrush="{StaticResource DividerBrush}"
                                 BorderThickness="0,0,0,1"
-                                ClipToBounds="True">
+                                ClipToBounds="True"
+                                PointerPressed="TimelineMarkerLane_PointerPressed">
 
                             <Canvas IsHitTestVisible="False"/>
 
