@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using RectangleVideoEditor.Models;
 using RectangleVideoEditor.Preview;
 using RectangleVideoEditor.Rendering;
@@ -1460,24 +1461,46 @@ public partial class MainWindow : Window
         if (markerName.DataContext is not TimelineMarkerViewModel marker)
             return;
 
-        marker.BeginRename();
+        BeginTimelineMarkerRename(marker);
 
         // Prevent the marker lane from interpreting this as marker creation.
         e.Handled = true;
+    }
 
-        // Focus the editor that replaces this TextBlock.
-        if (markerName.Parent is StackPanel parent)
-        {
-            TextBox? editor = parent.Children
-                .OfType<TextBox>()
-                .FirstOrDefault();
+    private void TimelineMarkerRename_Click(
+    object? sender,
+    RoutedEventArgs e)
+    {
+        if (sender is not MenuItem menuItem)
+            return;
 
-            if (editor != null)
-            {
-                editor.Focus();
-                editor.SelectAll();
-            }
-        }
+        if (menuItem.DataContext is not TimelineMarkerViewModel marker)
+            return;
+
+        BeginTimelineMarkerRename(marker);
+    }
+
+    private void BeginTimelineMarkerRename(
+    TimelineMarkerViewModel marker)
+    {
+        marker.BeginRename();
+
+        // Find the editor belonging to this marker.
+        TextBox? editor = this
+            .GetVisualDescendants()
+            .OfType<TextBox>()
+            .FirstOrDefault(
+                textBox => ReferenceEquals(
+                    textBox.DataContext,
+                    marker
+                )
+            );
+
+        if (editor == null)
+            return;
+
+        editor.Focus();
+        editor.SelectAll();
     }
 
     private void TimelineMarkerNameEditor_KeyDown(

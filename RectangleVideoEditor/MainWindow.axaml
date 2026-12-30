@@ -707,6 +707,9 @@
 
                                                 <Polygon.ContextMenu>
                                                     <ContextMenu DataContext="{Binding}">
+                                                        <MenuItem Header="Rename marker"
+                                                                  Click="TimelineMarkerRename_Click"/>
+
                                                         <MenuItem Header="Delete marker"
                                                                   Click="TimelineMarkerDelete_Click"/>
                                                     </ContextMenu>
