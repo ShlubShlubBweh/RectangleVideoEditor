@@ -369,11 +369,6 @@ public class TimelineViewportState : INotifyPropertyChanged
             );
         }
 
-        foreach (TimelineMarker marker in project.TimelineMarkers)
-        {
-            RegisterTimelineFrame(marker.Frame);
-        }
-
         OnPropertyChanged(nameof(MaximumTimelineFrame));
         OnPropertyChanged(nameof(ContentWidthPixels));
         OnPropertyChanged(nameof(MaximumHorizontalScrollOffsetPixels));

@@ -191,12 +191,18 @@ public class MainWindowViewModel : INotifyPropertyChanged
     }
 
 
+
     /// <summary>
     /// Creates a marker at the specified timeline frame.
     /// </summary>
     public void AddTimelineMarker(int frame)
     {
-        frame = Math.Max(0, frame);
+        // Keep the marker inside the current timeline boundaries.
+        frame = Math.Clamp(
+            frame,
+            0,
+            TimelineViewport.MaximumTimelineFrame
+        );
 
         var marker = new TimelineMarker
         {
@@ -208,9 +214,8 @@ public class MainWindowViewModel : INotifyPropertyChanged
         Project.NextTimelineMarkerCreationOrder++;
 
         Project.TimelineMarkers.Add(marker);
-
-        TimelineViewport.RegisterTimelineFrame(frame);
     }
+
 
     /// <summary>
     /// Selects a track, optionally extending the current selection.
