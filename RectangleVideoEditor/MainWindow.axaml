@@ -694,14 +694,14 @@
                                     <DataTemplate x:DataType="viewModels:TimelineMarkerViewModel">
 
                                         <StackPanel Orientation="Horizontal"
-                                                    Height="24"
-                                                    IsHitTestVisible="False">
+                                                    Height="24">
 
                                             <!-- Marker head -->
                                             <Polygon Width="12"
-                                                     Height="24"
-                                                     Points="0,0 12,12 0,24"
-                                                     Fill="{StaticResource TimelineMarkerHeadBrush}"/>
+                                                 Height="24"
+                                                 Points="0,0 12,12 0,24"
+                                                 Fill="{StaticResource TimelineMarkerHeadBrush}"
+                                                 PointerPressed="TimelineMarkerHead_PointerPressed"/>
 
                                             <!-- Marker name -->
                                             <TextBlock Text="{Binding Marker.Name}"
@@ -907,7 +907,9 @@
                                         ClipToBounds="True">
 
                                     <!-- Vertical timeline marker lines -->
-                                    <ItemsControl ItemsSource="{Binding TimelineMarkerViewModels}">
+                                    <ItemsControl ItemsSource="{Binding TimelineMarkerViewModels}"
+                                        Width="{Binding TimelineViewport.ViewportWidthPixels}"
+                                        Height="{Binding TimelineViewport.ViewportHeightPixels}">
 
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>

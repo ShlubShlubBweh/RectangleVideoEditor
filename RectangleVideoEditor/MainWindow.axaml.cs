@@ -75,6 +75,12 @@ public partial class MainWindow : Window
 
     private int _draggedAnchorOriginalTrackIndex;
 
+    // The marker currently being dragged.
+    private TimelineMarkerViewModel? _draggedTimelineMarker;
+
+    // The horizontal distance between the pointer and the marker's frame position.
+    private double _markerDragPointerOffsetX;
+
     // The effect currently being dragged.
     private TimelineEffectViewModel? _draggedEffectClip;
 
@@ -1038,7 +1044,44 @@ public partial class MainWindow : Window
         PointerEventArgs e)
     {
 
-        // Handle audio clip dragging first.
+        // Handle timeline marker dragging first.
+        if (_draggedTimelineMarker != null)
+        {
+            if (_dragPointer != e.Pointer)
+                return;
+
+            // Only move the marker while the left mouse button is held.
+            if (!e.GetCurrentPoint(TimelineWorkspace)
+                .Properties.IsLeftButtonPressed)
+            {
+                return;
+            }
+
+            if (DataContext is not MainWindowViewModel markerViewModel)
+                return;
+
+            double markerPointerX = e.GetPosition(TimelineWorkspace).X;
+
+            double markerDesiredX =
+                markerPointerX - _markerDragPointerOffsetX;
+
+            int markerDesiredFrame =
+                markerViewModel.TimelineViewport
+                    .GetFrameAtViewportPixelPosition(markerDesiredX);
+
+            // Update the marker's position.
+            _draggedTimelineMarker.SetFrame(markerDesiredFrame);
+
+            // Moving one marker can change the available label width of every marker.
+            foreach (TimelineMarkerViewModel item in markerViewModel.TimelineMarkerViewModels)
+            {
+                item.RefreshLayout();
+            }
+
+            return;
+        }
+
+        // Handle audio clip dragging.
         if (_draggedAudioClip != null)
         {
             if (_dragPointer != e.Pointer)
@@ -1235,8 +1278,8 @@ public partial class MainWindow : Window
 
 
     private void TimelineClip_PointerReleased(
-    object? sender,
-    PointerReleasedEventArgs e)
+        object? sender,
+        PointerReleasedEventArgs e)
     {
         if (_dragPointer != e.Pointer)
             return;
@@ -1250,6 +1293,7 @@ public partial class MainWindow : Window
         // Clear the drag state.
         _draggedAudioClip = null;
         _draggedEffectClip = null;
+        _draggedTimelineMarker = null;
         _dragPointer = null;
         _draggedTimelineClips.Clear();
     }
@@ -1370,6 +1414,35 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    private void TimelineMarkerHead_PointerPressed(
+        object? sender,
+        PointerPressedEventArgs e)
+    {
+        if (sender is not Control markerHead)
+            return;
+
+        if (!e.GetCurrentPoint(markerHead).Properties.IsLeftButtonPressed)
+            return;
+
+        if (markerHead.DataContext is not TimelineMarkerViewModel marker)
+            return;
+
+        // Remember which marker is being dragged.
+        _draggedTimelineMarker = marker;
+        _dragPointer = e.Pointer;
+
+        // Preserve the pointer's distance from the marker's frame position.
+        double pointerX = e.GetPosition(TimelineWorkspace).X;
+
+        _markerDragPointerOffsetX =
+            pointerX - marker.ViewportPosition;
+
+        // Capture the pointer so dragging continues outside the marker head.
+        e.Pointer.Capture(TimelineWorkspace);
+
+        // Prevent the marker-lane double-click handler from creating a marker.
+        e.Handled = true;
+    }
 
     private void DeleteSelectedEffect_Click(
         object? sender,
