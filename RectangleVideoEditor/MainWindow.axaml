@@ -966,6 +966,13 @@
                                                Fill="{StaticResource TimelineCursorLineColor}"
                                                Canvas.Left="{Binding TimelineViewport.TimelineCursorViewportPixelPosition}"/>
 
+                                    <!-- Active timeline snap indicator -->
+                                    <Rectangle Width="3"
+                                               Height="{Binding TimelineViewport.ViewportHeightPixels}"
+                                               Fill="{StaticResource TimelineCursorLineColor}"
+                                               IsVisible="{Binding HasActiveSnapAnchor}"
+                                               Canvas.Left="{Binding ActiveSnapAnchorViewportPosition}"/>
+
                                 </Canvas>
 
                             </Grid>
