@@ -85,24 +85,24 @@ public class EffectHitboxMetadata
     /// <summary>
     /// Initial position of the hitbox origin.
     /// </summary>
-    public double OriginX { get; set; }
+    public double OriginX { get; set; } = 0.0;
 
-    public double OriginY { get; set; }
+    public double OriginY { get; set; } = 0.0;
 
     /// <summary>
     /// Initial position of the hitbox body relative to its origin.
     /// </summary>
-    public int BodyOffsetX { get; set; }
+    public int BodyOffsetX { get; set; } = 0;
 
-    public int BodyOffsetY { get; set; }
+    public int BodyOffsetY { get; set; } = 0;
 
     /// <summary>
     /// Initial dimensions of the hitbox body.
     /// Ignored when BodySizingMode is Automatic.
     /// </summary>
-    public int BodyWidth { get; set; }
+    public int BodyWidth { get; set; } = 0;
 
-    public int BodyHeight { get; set; }
+    public int BodyHeight { get; set; } = 0;
 
     /// <summary>
     /// Determines how the hitbox body dimensions are managed.
@@ -113,19 +113,19 @@ public class EffectHitboxMetadata
     /// <summary>
     /// Whether the user can rotate this hitbox.
     /// </summary>
-    public bool RotationEnabled { get; set; }
+    public bool RotationEnabled { get; set; } = false;
 
-    public int Rotation { get; set; }
+    public int Rotation { get; set; } = 0;
 
     // <summary>
     /// Whether the user can control clipping.
     /// </summary>
-    public bool ClippingEnabled { get; set; }
+    public bool ClippingEnabled { get; set; } = false;
 
     /// <summary>
     /// Whether the effect output can be clipped to the hitbox body.
     /// </summary>
-    public bool ClipToBody { get; set; }
+    public bool ClipToBody { get; set; } = false;
 }
 
 /// <summary>
