@@ -71,6 +71,22 @@ public class MainWindowViewModel : INotifyPropertyChanged
     /// </summary>
     public TimelineSnappingState TimelineSnapping { get; } = new();
 
+    /// <summary>
+    /// Whether a timeline snap target is currently active.
+    /// </summary>
+    public bool HasActiveSnapAnchor =>
+        TimelineSnapping.ActiveSnapAnchor != null;
+
+    /// <summary>
+    /// The viewport position of the currently active snap target.
+    /// </summary>
+    public double ActiveSnapAnchorViewportPosition =>
+        TimelineSnapping.ActiveSnapAnchor == null
+            ? 0
+            : TimelineSnapping.ActiveSnapAnchor.Frame
+                * TimelineViewport.PixelsPerFrame
+                - TimelineViewport.HorizontalScrollOffsetPixels;
+
     private TimelineEffectViewModel? _selectedEffect;
 
     private ITimelineClipViewModel? _primarySelectedTimelineClip;
@@ -996,6 +1012,25 @@ public class MainWindowViewModel : INotifyPropertyChanged
             TimelineViewport.UpdateTimelineTrackCount(
                 TimelineTracks.Count
             );
+        };
+
+        TimelineSnapping.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName ==
+                nameof(TimelineSnappingState.ActiveSnapAnchor))
+            {
+                OnPropertyChanged(nameof(HasActiveSnapAnchor));
+                OnPropertyChanged(nameof(ActiveSnapAnchorViewportPosition));
+            }
+        };
+
+        TimelineViewport.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(TimelineViewportState.PixelsPerFrame)
+                || e.PropertyName == nameof(TimelineViewportState.HorizontalScrollOffsetPixels))
+            {
+                OnPropertyChanged(nameof(ActiveSnapAnchorViewportPosition));
+            }
         };
 
         InitializeProjectState();
