@@ -253,3 +253,27 @@ Aseprite frames are still exceptionally zero-based, because the user might still
 - An effect is **not ready** if it features empty asset slots (at the point of this check, the effect is necessarly valid)
 - If any asset assigned to an effect cannot be loaded, this will lead to an **asset resolution error**.
 - An effect is **valid and ready** when its .lua file content is not malformed, and all its required asset slots are filled with valid assets. Only then, the effect is eligible to rendering.
+
+
+---
+
+hitbox = {
+        originX = 0,
+        originY = 0,
+
+        bodyOffsetX = 0,
+        bodyOffsetY = 0,
+        bodyWidth = 32,
+        bodyHeight = 32,
+
+        bodySizingMode = "resizable",
+
+        rotationEnabled = true,
+        rotation = 0,
+
+        clippingEnabled = true,
+        clipToBody = false
+    }
+
+---
+

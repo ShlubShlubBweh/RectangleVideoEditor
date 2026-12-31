@@ -100,9 +100,207 @@ public class LuaEffectMetadataReader
 
         ReadAssetSlots(metadata, result);
         ReadParameters(metadata, result, nilValue);
+        ReadHitbox(metadata, result);
 
         return result;
     }
+
+
+    private static void ReadHitbox(
+        LuaTable metadata,
+        EffectScriptMetadata result)
+    {
+        object? hitboxValue = metadata["hitbox"];
+
+        // Hitbox configuration is optional.
+        if (hitboxValue == null)
+            return;
+
+        if (hitboxValue is not LuaTable hitbox)
+        {
+            throw new InvalidOperationException(
+                "Effect metadata field 'hitbox' must be a Lua table."
+            );
+        }
+
+        var hitboxMetadata = new EffectHitboxMetadata
+        {
+            OriginX = ReadOptionalDouble(hitbox, "originX", 0.0),
+            OriginY = ReadOptionalDouble(hitbox, "originY", 0.0),
+
+            BodyOffsetX = ReadOptionalInt(hitbox, "bodyOffsetX", 0),
+            BodyOffsetY = ReadOptionalInt(hitbox, "bodyOffsetY", 0),
+
+            BodyWidth = ReadOptionalInt(hitbox, "bodyWidth", 0),
+            BodyHeight = ReadOptionalInt(hitbox, "bodyHeight", 0),
+
+            RotationEnabled = ReadOptionalBool(
+                hitbox,
+                "rotationEnabled",
+                false
+            ),
+
+            Rotation = ReadOptionalInt(hitbox, "rotation", 0),
+
+            ClippingEnabled = ReadOptionalBool(
+                hitbox,
+                "clippingEnabled",
+                false
+            ),
+
+            ClipToBody = ReadOptionalBool(
+                hitbox,
+                "clipToBody",
+                false
+            )
+        };
+
+        object? sizingModeValue = hitbox["bodySizingMode"];
+
+        if (sizingModeValue != null)
+        {
+            if (sizingModeValue is not string sizingMode)
+            {
+                throw new InvalidOperationException(
+                    "Hitbox field 'bodySizingMode' must be a string."
+                );
+            }
+
+            hitboxMetadata.BodySizingMode = sizingMode switch
+            {
+                "fixed" => EffectHitboxBodySizingMode.Fixed,
+                "resizable" => EffectHitboxBodySizingMode.Resizable,
+                "automatic" => EffectHitboxBodySizingMode.Automatic,
+
+                _ => throw new InvalidOperationException(
+                    $"Unknown hitbox body sizing mode '{sizingMode}'."
+                )
+            };
+        }
+
+        if (hitboxMetadata.BodyWidth < 0 ||
+            hitboxMetadata.BodyHeight < 0)
+        {
+            throw new InvalidOperationException(
+                "Hitbox body dimensions cannot be negative."
+            );
+        }
+
+        if (hitboxMetadata.Rotation < 0 ||
+            hitboxMetadata.Rotation > 270 ||
+            hitboxMetadata.Rotation % 90 != 0)
+        {
+            throw new InvalidOperationException(
+                "Hitbox rotation must be 0, 90, 180 or 270 degrees."
+            );
+        }
+
+        if (hitboxMetadata.Rotation != 0 &&
+            !hitboxMetadata.RotationEnabled)
+        {
+            throw new InvalidOperationException(
+                "A non-zero initial hitbox rotation requires 'rotationEnabled = true'."
+            );
+        }
+
+        if (hitboxMetadata.ClipToBody &&
+            !hitboxMetadata.ClippingEnabled)
+        {
+            throw new InvalidOperationException(
+                "Initial hitbox clipping requires 'clippingEnabled = true'."
+            );
+        }
+
+        result.Hitbox = hitboxMetadata;
+    }
+
+    private static double ReadOptionalDouble(
+        LuaTable table,
+        string fieldName,
+        double defaultValue)
+    {
+        object? value = table[fieldName];
+
+        if (value == null)
+            return defaultValue;
+
+        if (!IsNumeric(value))
+        {
+            throw new InvalidOperationException(
+                $"Hitbox field '{fieldName}' must be numeric."
+            );
+        }
+
+        double number = Convert.ToDouble(
+            value,
+            CultureInfo.InvariantCulture
+        );
+
+        if (!double.IsFinite(number))
+        {
+            throw new InvalidOperationException(
+                $"Hitbox field '{fieldName}' must be finite."
+            );
+        }
+
+        return number;
+    }
+
+    private static int ReadOptionalInt(
+        LuaTable table,
+        string fieldName,
+        int defaultValue)
+    {
+        object? value = table[fieldName];
+
+        if (value == null)
+            return defaultValue;
+
+        if (!IsNumeric(value))
+        {
+            throw new InvalidOperationException(
+                $"Hitbox field '{fieldName}' must be an integer."
+            );
+        }
+
+        double number = Convert.ToDouble(
+            value,
+            CultureInfo.InvariantCulture
+        );
+
+        if (!double.IsFinite(number) ||
+            number != Math.Truncate(number) ||
+            number < int.MinValue ||
+            number > int.MaxValue)
+        {
+            throw new InvalidOperationException(
+                $"Hitbox field '{fieldName}' must be a valid integer."
+            );
+        }
+
+        return (int)number;
+    }
+
+    private static bool ReadOptionalBool(
+        LuaTable table,
+        string fieldName,
+        bool defaultValue)
+    {
+        object? value = table[fieldName];
+
+        if (value == null)
+            return defaultValue;
+
+        if (value is not bool boolean)
+        {
+            throw new InvalidOperationException(
+                $"Hitbox field '{fieldName}' must be a boolean."
+            );
+        }
+
+        return boolean;
+    }
+
 
     private static void ReadAssetSlots(
         LuaTable metadata,
