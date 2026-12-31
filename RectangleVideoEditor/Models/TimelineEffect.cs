@@ -48,6 +48,11 @@ public class TimelineEffect
     public Dictionary<string, EffectParameterInstance> ParameterInstances
         { get; set; } = new();
 
+    /// <summary>
+    /// Stores the hitbox belonging to this particular effect instance.
+    /// </summary>
+    public Hitbox Hitbox { get; set; } = new();
+
     // Maps each declared asset slot to its assigned project asset ID.
     // A missing key means that the slot has no assigned asset.
     public Dictionary<string, Guid> AssetAssignments { get; set; } = new();
