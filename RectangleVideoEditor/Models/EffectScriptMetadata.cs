@@ -108,4 +108,64 @@ public class EffectParameterFieldMetadata
     /// Whether this is the interpolated field of a Gradual parameter.
     /// </summary>
     public bool IsGradual { get; set; }
+
+    /// <summary>
+    /// Describes the initial hitbox configuration and available behaviors
+    /// for an effect script.
+    /// </summary>
+    public class EffectHitboxMetadata
+    {
+        /// <summary>
+        /// Initial position of the hitbox origin.
+        /// </summary>
+        public double OriginX { get; set; }
+
+        public double OriginY { get; set; }
+
+        /// <summary>
+        /// Initial position of the hitbox body relative to its origin.
+        /// </summary>
+        public int BodyOffsetX { get; set; }
+
+        public int BodyOffsetY { get; set; }
+
+        /// <summary>
+        /// Initial dimensions of the hitbox body.
+        /// Ignored when BodySizingMode is Automatic.
+        /// </summary>
+        public int BodyWidth { get; set; }
+
+        public int BodyHeight { get; set; }
+
+        /// <summary>
+        /// Determines how the hitbox body dimensions are managed.
+        /// </summary>
+        public EffectHitboxBodySizingMode BodySizingMode { get; set; } =
+            EffectHitboxBodySizingMode.Fixed;
+
+        /// <summary>
+        /// Whether the user can rotate this hitbox.
+        /// </summary>
+        public bool RotationEnabled { get; set; }
+
+        /// <summary>
+        /// Whether the effect output can be clipped to the hitbox body.
+        /// </summary>
+        public bool ClipToBody { get; set; }
+    }
+
+    /// <summary>
+    /// Determines how the hitbox body dimensions are managed.
+    /// </summary>
+    public enum EffectHitboxBodySizingMode
+    {
+        Fixed,
+        Resizable,
+        Automatic
+    }
+
+    /// <summary>
+    /// Initial hitbox configuration and available hitbox behaviors.
+    /// </summary>
+    public EffectHitboxMetadata Hitbox { get; set; } = new();
 }

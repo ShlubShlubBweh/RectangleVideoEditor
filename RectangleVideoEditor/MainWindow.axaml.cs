@@ -542,6 +542,39 @@ public partial class MainWindow : Window
         return -1;
     }
 
+    private int GetHoveredTimelineTrackIndex(
+    MainWindowViewModel viewModel,
+    PointerEventArgs e)
+    {
+        if (viewModel.TimelineTracks.Count == 0)
+            return -1;
+
+        // Get the pointer's vertical position relative to the timeline workspace.
+        double pointerY = e.GetPosition(TimelineWorkspace).Y;
+
+        // Convert the position into the track-lane coordinate system.
+        // The marker lane and ruler are above the track lanes.
+        double trackAreaY =
+            pointerY
+            - TimelineSettings.MarkerLaneHeight
+            - TimelineSettings.RulerHeight
+            + viewModel.TimelineViewport.VerticalScrollOffsetPixels;
+
+        // Treat the marker lane and ruler as hovering over the first track.
+        if (trackAreaY < 0)
+            return 0;
+
+        int trackIndex = (int)Math.Floor(
+            trackAreaY / TimelineSettings.TrackHeight
+        );
+
+        // Return -1 when the pointer is below the available track lanes.
+        if (trackIndex >= viewModel.TimelineTracks.Count)
+            return -1;
+
+        return trackIndex;
+    }
+
     /// <summary>
     /// Captures the original positions of all selected clips.
     /// </summary>
@@ -1292,17 +1325,12 @@ public partial class MainWindow : Window
             // Track transfers are only allowed when moving the clip body.
             if (_audioClipDragMode == TimelineClipDragMode.Move)
             {
-                double pointerY = e.GetPosition(TimelineWorkspace).Y;
-
-                int trackIndex = (int)Math.Floor(
-                    (pointerY
-                     - TimelineSettings.RulerHeight
-                     + audioViewModel.TimelineViewport.VerticalScrollOffsetPixels)
-                    / TimelineSettings.TrackHeight
+                int trackIndex = GetHoveredTimelineTrackIndex(
+                    audioViewModel,
+                    e
                 );
 
-                if (trackIndex >= 0 &&
-                    trackIndex < audioViewModel.TimelineTracks.Count)
+                if (trackIndex >= 0)
                 {
                     MoveSelectedTimelineClipsBetweenTracks(
                         audioViewModel,
@@ -1407,21 +1435,12 @@ public partial class MainWindow : Window
         // Track transfers are only allowed when moving the clip body.
         if (_effectClipDragMode == TimelineClipDragMode.Move)
         {
-
-            // Get the pointer's vertical position in the timeline workspace.
-            double pointerY = e.GetPosition(TimelineWorkspace).Y;
-
-            // Determine which track lane the pointer is over.
-            int trackIndex = (int)Math.Floor(
-                (pointerY
-                 - TimelineSettings.RulerHeight
-                 + viewModel.TimelineViewport.VerticalScrollOffsetPixels)
-                / TimelineSettings.TrackHeight
+            int trackIndex = GetHoveredTimelineTrackIndex(
+                viewModel,
+                e
             );
 
-            // Only proceed if the pointer is over an existing track.
-            if (trackIndex >= 0 &&
-                trackIndex < viewModel.TimelineTracks.Count)
+            if (trackIndex >= 0)
             {
                 MoveSelectedTimelineClipsBetweenTracks(
                     viewModel,
@@ -1445,6 +1464,12 @@ public partial class MainWindow : Window
 
         // Restore the workspace cursor.
         TimelineWorkspace.Cursor = null;
+
+        // Clear the active snap indicator.
+        if (DataContext is MainWindowViewModel viewModel)
+        {
+            viewModel.TimelineSnapping.SetActiveSnapAnchor(null);
+        }
 
         // Clear the drag state.
         _draggedAudioClip = null;
@@ -1606,6 +1631,12 @@ public partial class MainWindow : Window
 
         // Reposition the timeline cursor.
         viewModel.TimelineViewport.TimelineCursorFrame = frame;
+
+        // The cursor repositioning action is complete.
+        // This causes the snap anchor indicator to never appear while repositioning
+        // the cursor with the current implementation. Might want to adjust that
+        // if we eventually change the cursor movement logic.
+        viewModel.TimelineSnapping.SetActiveSnapAnchor(null);
 
         e.Handled = true;
     }
