@@ -279,6 +279,15 @@ Implementing a system of "requiring either of XY... slots", each slot allowing a
 However, since asset slots currently only support images and animations, if the user wants a required slot to accept both, then they might as well use an animation-typed asset slot, and turn any image they want into 1-frame animations.
 I find that kinda janky, but reasonable in this tense context.
 
+---
+
+projet C# (91)
+We just added `/Services/AutomaticHitboxSizer.cs`. In the section `// Round outward to ensure the body fully contains the drawing bounds.`, visual width/height might vary by 1 px depending on the hitbox origin offset. Verify that once the pipeline is implemented.
+
+Also `Processing/TimelineFrameGenerator.cs` calculates each effect's hitbox every frame. I find it relevant for "Fixed" and "Resizable" hitbox due to their clipping.
+However, "Automatic" has no clipping, so I only find it relevant for display, in which case it's only useful when an effect is selected, so so far, I see no need to calculate "Automatic"-sized hitbox bodies.
+I let that be for now because I find more intuitive to calculate "Automatic"-sized hitboxes the same way as other sizing types, but if I need better performances, this will be an area of improvement.
+
 # Feelings
 
 - (2026.12.12) I don't think rewriting ChatGPT code by hand is that useful, since it doesn't seem to help much at improving my ability to generate code myself.
