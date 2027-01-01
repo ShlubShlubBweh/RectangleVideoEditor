@@ -123,37 +123,37 @@ public class LuaEffectMetadataReader
             );
         }
 
-        var hitboxMetadata = new EffectHitboxMetadata
-        {
-            OriginX = ReadOptionalDouble(hitbox, "originX", 0.0),
-            OriginY = ReadOptionalDouble(hitbox, "originY", 0.0),
+        var hitboxMetadata = new EffectHitboxMetadata();
 
-            BodyOffsetX = ReadOptionalInt(hitbox, "bodyOffsetX", 0),
-            BodyOffsetY = ReadOptionalInt(hitbox, "bodyOffsetY", 0),
+        hitboxMetadata.OriginX =
+            ReadOptionalDouble(hitbox, "originX", hitboxMetadata.OriginX);
 
-            BodyWidth = ReadOptionalInt(hitbox, "bodyWidth", 0),
-            BodyHeight = ReadOptionalInt(hitbox, "bodyHeight", 0),
+        hitboxMetadata.OriginY =
+            ReadOptionalDouble(hitbox, "originY", hitboxMetadata.OriginY);
 
-            RotationEnabled = ReadOptionalBool(
-                hitbox,
-                "rotationEnabled",
-                false
-            ),
+        hitboxMetadata.BodyOffsetX =
+            ReadOptionalInt(hitbox, "bodyOffsetX", hitboxMetadata.BodyOffsetX);
 
-            Rotation = ReadOptionalInt(hitbox, "rotation", 0),
+        hitboxMetadata.BodyOffsetY =
+            ReadOptionalInt(hitbox, "bodyOffsetY", hitboxMetadata.BodyOffsetY);
 
-            ClippingEnabled = ReadOptionalBool(
-                hitbox,
-                "clippingEnabled",
-                false
-            ),
+        hitboxMetadata.BodyWidth =
+            ReadOptionalInt(hitbox, "bodyWidth", hitboxMetadata.BodyWidth);
 
-            ClipToBody = ReadOptionalBool(
-                hitbox,
-                "clipToBody",
-                false
-            )
-        };
+        hitboxMetadata.BodyHeight =
+            ReadOptionalInt(hitbox, "bodyHeight", hitboxMetadata.BodyHeight);
+
+        hitboxMetadata.RotationEnabled =
+            ReadOptionalBool(hitbox, "rotationEnabled", hitboxMetadata.RotationEnabled);
+
+        hitboxMetadata.Rotation =
+            ReadOptionalInt(hitbox, "rotation", hitboxMetadata.Rotation);
+
+        hitboxMetadata.ClippingEnabled =
+            ReadOptionalBool(hitbox, "clippingEnabled", hitboxMetadata.ClippingEnabled);
+
+        hitboxMetadata.ClipToBody =
+            ReadOptionalBool(hitbox, "clipToBody", hitboxMetadata.ClipToBody);
 
         object? sizingModeValue = hitbox["bodySizingMode"];
 
@@ -166,14 +166,20 @@ public class LuaEffectMetadataReader
                 );
             }
 
-            hitboxMetadata.BodySizingMode = sizingMode switch
+            hitboxMetadata.BodySizingMode = hitbox["bodySizingMode"] switch
             {
+                null => hitboxMetadata.BodySizingMode,
+
                 "fixed" => EffectHitboxBodySizingMode.Fixed,
                 "resizable" => EffectHitboxBodySizingMode.Resizable,
                 "automatic" => EffectHitboxBodySizingMode.Automatic,
 
+                string unknownSizingMode => throw new InvalidOperationException(
+                    $"Unknown hitbox body sizing mode '{unknownSizingMode}'."
+                ),
+
                 _ => throw new InvalidOperationException(
-                    $"Unknown hitbox body sizing mode '{sizingMode}'."
+                    "Hitbox field 'bodySizingMode' must be a string."
                 )
             };
         }
