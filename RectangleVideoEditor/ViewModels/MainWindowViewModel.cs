@@ -542,6 +542,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
             DurationFrames = 60,
 
             ParameterInstances = parameterInstances,
+            Hitbox = HitboxInstanceFactory.Create(effect.Metadata.Hitbox)
         };
 
 

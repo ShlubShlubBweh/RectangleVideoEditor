@@ -132,7 +132,7 @@ public class LuaEffectMetadataReaderTests
                 bodySizingMode = "resizable",
 
                 rotationEnabled = true,
-                rotation = 180,
+                rotation = 2,
 
                 clippingEnabled = true,
                 clipToBody = true
@@ -163,5 +163,58 @@ public class LuaEffectMetadataReaderTests
 
         Assert.True(hitbox.ClippingEnabled);
         Assert.True(hitbox.ClipToBody);
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 90)]
+    [InlineData(2, 180)]
+    [InlineData(3, 270)]
+    [InlineData(4, 0)]
+    [InlineData(5, 90)]
+    [InlineData(-1, 270)]
+    [InlineData(0.9, 0)]
+    [InlineData(1.9, 90)]
+    public void ReadMetadata_NormalizesHitboxRotation(
+    double rotation,
+    int expectedRotation)
+    {
+        string script = $$"""
+        return {
+            apiVersion = 1,
+            hitbox = {
+                rotationEnabled = true,
+                rotation = {{rotation}}
+            }
+        }
+        """;
+
+        var metadata = ReadMetadata(script);
+
+        Assert.Equal(expectedRotation, metadata.Hitbox.Rotation);
+    }
+
+    [Fact]
+    public void ReadMetadata_ReadsHitboxFlipSettings()
+    {
+        const string script = """
+        return {
+            apiVersion = 1,
+            hitbox = {
+                horizontalFlipEnabled = true,
+                horizontalFlip = true,
+                verticalFlipEnabled = true,
+                verticalFlip = true
+            }
+        }
+        """;
+
+        var metadata = ReadMetadata(script);
+        var hitbox = metadata.Hitbox;
+
+        Assert.True(hitbox.HorizontalFlipEnabled);
+        Assert.True(hitbox.HorizontalFlip);
+        Assert.True(hitbox.VerticalFlipEnabled);
+        Assert.True(hitbox.VerticalFlip);
     }
 }
