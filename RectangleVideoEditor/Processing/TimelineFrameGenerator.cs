@@ -298,6 +298,16 @@ public class TimelineFrameGenerator
                     context
                 );
 
+                // Automatically calculate the hitbox body from the generated drawing commands.
+                if (timelineEffect.Hitbox.BodySizingMode ==
+                    EffectHitboxBodySizingMode.Automatic)
+                {
+                    AutomaticHitboxSizer.Update(
+                        timelineEffect.Hitbox,
+                        generatedFrame.Commands
+                    );
+                }
+
                 System.Diagnostics.Debug.WriteLine(
                     $"Generated drawing commands: {generatedFrame.Commands.Count}"
                 );
