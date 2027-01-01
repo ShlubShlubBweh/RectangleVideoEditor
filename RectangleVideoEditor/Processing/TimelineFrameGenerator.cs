@@ -148,7 +148,8 @@ public class TimelineFrameGenerator
                     CanvasHeight = project.Height,
                     CurrentFrame = frameNumber,
                     EffectFrame = effectFrame,
-                    Colors = project.Palette.PaletteColors.ToArray()
+                    Colors = project.Palette.PaletteColors.ToArray(),
+                    Hitbox = timelineEffect.Hitbox
                 };
 
                 // Evaluate every parameter declared by this effect.
