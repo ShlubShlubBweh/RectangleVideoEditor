@@ -143,11 +143,48 @@ public class LuaEffectMetadataReader
         hitboxMetadata.BodyHeight =
             ReadOptionalInt(hitbox, "bodyHeight", hitboxMetadata.BodyHeight);
 
+        hitboxMetadata.HorizontalFlipEnabled =
+            ReadOptionalBool(
+                hitbox,
+                "horizontalFlipEnabled",
+                hitboxMetadata.HorizontalFlipEnabled
+            );
+
+        hitboxMetadata.HorizontalFlip =
+            ReadOptionalBool(
+                hitbox,
+                "horizontalFlip",
+                hitboxMetadata.HorizontalFlip
+            );
+
+        hitboxMetadata.VerticalFlipEnabled =
+            ReadOptionalBool(
+                hitbox,
+                "verticalFlipEnabled",
+                hitboxMetadata.VerticalFlipEnabled
+            );
+
+        hitboxMetadata.VerticalFlip =
+            ReadOptionalBool(
+                hitbox,
+                "verticalFlip",
+                hitboxMetadata.VerticalFlip
+            );
+
         hitboxMetadata.RotationEnabled =
             ReadOptionalBool(hitbox, "rotationEnabled", hitboxMetadata.RotationEnabled);
 
-        hitboxMetadata.Rotation =
-            ReadOptionalInt(hitbox, "rotation", hitboxMetadata.Rotation);
+        double rotationValue = ReadOptionalDouble(
+            hitbox,
+            "rotation",
+            0.0
+        );
+
+        int quarterTurns = (int)(
+            ((Math.Floor(rotationValue) % 4) + 4) % 4
+        );
+
+        hitboxMetadata.Rotation = quarterTurns * 90;
 
         hitboxMetadata.ClippingEnabled =
             ReadOptionalBool(hitbox, "clippingEnabled", hitboxMetadata.ClippingEnabled);
@@ -198,6 +235,22 @@ public class LuaEffectMetadataReader
         {
             throw new InvalidOperationException(
                 "Hitbox rotation must be 0, 90, 180 or 270 degrees."
+            );
+        }
+
+        if (hitboxMetadata.HorizontalFlip &&
+            !hitboxMetadata.HorizontalFlipEnabled)
+        {
+            throw new InvalidOperationException(
+                "An initial horizontal hitbox flip requires 'horizontalFlipEnabled = true'."
+            );
+        }
+
+        if (hitboxMetadata.VerticalFlip &&
+            !hitboxMetadata.VerticalFlipEnabled)
+        {
+            throw new InvalidOperationException(
+                "An initial vertical hitbox flip requires 'verticalFlipEnabled = true'."
             );
         }
 

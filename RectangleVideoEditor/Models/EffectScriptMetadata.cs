@@ -126,6 +126,12 @@ public class EffectHitboxMetadata
     /// Whether the effect output can be clipped to the hitbox body.
     /// </summary>
     public bool ClipToBody { get; set; } = false;
+
+    public bool HorizontalFlipEnabled { get; set; } = false;
+    public bool HorizontalFlip { get; set; } = false;
+
+    public bool VerticalFlipEnabled { get; set; } = false;
+    public bool VerticalFlip { get; set; } = false;
 }
 
 /// <summary>

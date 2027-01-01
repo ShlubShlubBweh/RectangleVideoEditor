@@ -27,8 +27,29 @@ public class Hitbox
     public int BodyHeight { get; set; }
 
     /// <summary>
+    /// Whether the hitbox body is horizontally flipped.
+    /// </summary>
+    public bool HorizontalFlip { get; set; }
+
+    /// <summary>
+    /// Whether the hitbox body is vertically flipped.
+    /// </summary>
+    public bool VerticalFlip { get; set; }
+
+    /// <summary>
     /// Clockwise rotation of the entire hitbox, in degrees.
     /// Supported values are 0, 90, 180 and 270.
     /// </summary>
     public int Rotation { get; set; }
+
+    /// <summary>
+    /// Whether effect output is clipped to the hitbox body.
+    /// </summary>
+    public bool ClipToBody { get; set; }
+
+    /// <summary>
+    /// Determines how the hitbox body dimensions are managed.
+    /// </summary>
+    public EffectHitboxBodySizingMode BodySizingMode { get; set; } =
+        EffectHitboxBodySizingMode.Fixed;
 }
