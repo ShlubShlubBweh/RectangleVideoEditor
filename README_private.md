@@ -313,6 +313,16 @@ They told me to implement Lua code to turn a frame index into the right data to 
 Afterwards, at "projet C# (46)", CTRL+F : "_Step 1 — Add reverse playback support_", ChatGPT told me to add Lua-sided reverse playback support, at which point it seemed obvious that ChatGPT was trying to build a fully-fledged Lua-sided Aseprite data handling ecosystem.
 While such ecosystem is welcome, its present priority was low, because Lua scripts are fundamentally video project assets, and until the software is shippable, Lua scripts only serve to test whether the editor is working correctly. Thus, I told ChatGPT to stop developping Lua-sided animation handling, and go back to the editor.
 
+---
+
+projet C# (92)
+CTRL+F "_The first step is to establish a single, reusable mathematical transformation that both rectangle and sprite commands can eventually use._"
+ChatGPT told me the mathematical operations that should be set up in `Services/HitboxTransformService.cs`.
+
+Even though it would've been simple to figure out how to implement these operations, I rather asked ChatGPT to produce what should be the full content `Services/HitboxTransformService.cs`.
+Very lazy, though it just saves so much time to let ChatGPT do it, especially since this was a minor component that didn't require fine observing.
+
+At this point, whatever effort I put in the project is either to ensure that ChatGPT doesn't deviate from my plan, or to test implementations as ChatGPT tells me to.
 
 
 # ChatGPT pros
