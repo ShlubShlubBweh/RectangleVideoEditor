@@ -225,6 +225,33 @@ public class LuaFrameGenerator
 
         luaContext["colors"] = luaColors;
 
+        // Create a Lua table containing the current hitbox configuration.
+        LuaTable luaHitbox = CreateLuaTable(lua);
+
+        luaHitbox["originX"] = context.Hitbox.OriginX;
+        luaHitbox["originY"] = context.Hitbox.OriginY;
+
+        luaHitbox["bodySizingMode"] =
+            context.Hitbox.BodySizingMode.ToString().ToLowerInvariant();
+
+        luaHitbox["bodyOffsetX"] = context.Hitbox.BodyOffsetX;
+        luaHitbox["bodyOffsetY"] = context.Hitbox.BodyOffsetY;
+
+        // Automatic sizing does not have evaluated dimensions available yet.
+        if (context.Hitbox.BodySizingMode !=
+            EffectHitboxBodySizingMode.Automatic)
+        {
+            luaHitbox["bodyWidth"] = context.Hitbox.BodyWidth;
+            luaHitbox["bodyHeight"] = context.Hitbox.BodyHeight;
+        }
+
+        luaHitbox["horizontalFlip"] = context.Hitbox.HorizontalFlip;
+        luaHitbox["verticalFlip"] = context.Hitbox.VerticalFlip;
+        luaHitbox["rotation"] = context.Hitbox.Rotation;
+        luaHitbox["clipToBody"] = context.Hitbox.ClipToBody;
+
+        luaContext["hitbox"] = luaHitbox;
+
         // Execute the Lua script.
         lua.DoString(script);
 

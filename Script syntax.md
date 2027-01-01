@@ -257,21 +257,48 @@ Aseprite frames are still exceptionally zero-based, because the user might still
 
 ---
 
-hitbox = {
+hitboxMetadata = {
         originX = 0,
         originY = 0,
 
+        bodySizingMode = "automatic", -- "fixed", "resizable", "automatic"
+
         bodyOffsetX = 0,
         bodyOffsetY = 0,
-        bodyWidth = 32,
-        bodyHeight = 32,
 
-        bodySizingMode = "resizable",
+        bodyWidth = 32, -- Nil when bodySizingMode is "automatic"
+        bodyHeight = 32, -- Nil when bodySizingMode is "automatic"
+
+        horizontalFlipEnabled = true,
+        horizontalFlip = false,
+
+        verticalFlipEnabled = true,
+        verticalFlip = false,
 
         rotationEnabled = true,
         rotation = 0,
 
         clippingEnabled = true,
+        clipToBody = false
+    }
+
+---
+
+context.hitbox = {
+        originX = 0,
+        originY = 0,
+
+        bodySizingMode = "automatic", -- "fixed", "resizable", "automatic"
+
+        bodyOffsetX = 0,
+        bodyOffsetY = 0,
+
+        bodyWidth = 32, -- Nil when bodySizingMode is "automatic"
+        bodyHeight = 32, -- Nil when bodySizingMode is "automatic"
+
+        horizontalFlip = false,
+        verticalFlip = false,
+        rotation = 0,
         clipToBody = false
     }
 

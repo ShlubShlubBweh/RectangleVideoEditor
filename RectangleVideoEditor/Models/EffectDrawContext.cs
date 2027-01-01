@@ -24,6 +24,11 @@ public class EffectDrawContext
     public int EffectFrame { get; init; }
 
     /// <summary>
+    /// The current hitbox configuration of the effect instance.
+    /// </summary>
+    public Hitbox Hitbox { get; init; } = new();
+
+    /// <summary>
     /// The rectangle color palette of the current project.
     /// </summary>
     public IReadOnlyList<ProjectColor> Colors { get; init; } =
