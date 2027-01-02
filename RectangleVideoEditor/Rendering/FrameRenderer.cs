@@ -174,92 +174,9 @@ public class FrameRenderer
         // Keep track of the bitmap for later disposal.
         _spriteBitmaps.Add(bitmap);
 
-        // Calculate the rotation origin's position after rotation.
-        double rotatedOriginX;
-        double rotatedOriginY;
-
-        switch (sprite.Rotation)
-        {
-            case 0:
-                rotatedOriginX = sprite.OriginX;
-                rotatedOriginY = sprite.OriginY;
-                break;
-
-            case 90:
-                rotatedOriginX = sprite.Height - sprite.OriginY;
-                rotatedOriginY = sprite.OriginX;
-                break;
-
-            case 180:
-                rotatedOriginX = sprite.Width - sprite.OriginX;
-                rotatedOriginY = sprite.Height - sprite.OriginY;
-                break;
-
-            case 270:
-                rotatedOriginX = sprite.OriginY;
-                rotatedOriginY = sprite.Width - sprite.OriginX;
-                break;
-
-            default:
-                throw new InvalidOperationException(
-                    "Invalid sprite rotation angle."
-                );
-        }
-
-        // Calculate the sprite pivot in output coordinates.
-        double pivotX = sprite.X + sprite.OriginX;
-        double pivotY = sprite.Y + sprite.OriginY;
-
-        // Calculate the bitmap's top-left offset after the sprite's own rotation.
-        double offsetX = -rotatedOriginX;
-        double offsetY = -rotatedOriginY;
-
-        // Apply hitbox flips.
-        if (sprite.HitboxHorizontalFlip)
-            offsetX = -offsetX;
-
-        if (sprite.HitboxVerticalFlip)
-            offsetY = -offsetY;
-
-        // Apply hitbox rotation to the bitmap's top-left offset.
-        double transformedOffsetX;
-        double transformedOffsetY;
-
-        switch (sprite.HitboxRotation)
-        {
-            case 0:
-                transformedOffsetX = offsetX;
-                transformedOffsetY = offsetY;
-                break;
-
-            case 90:
-                transformedOffsetX = -offsetY;
-                transformedOffsetY = offsetX;
-                break;
-
-            case 180:
-                transformedOffsetX = -offsetX;
-                transformedOffsetY = -offsetY;
-                break;
-
-            case 270:
-                transformedOffsetX = offsetY;
-                transformedOffsetY = -offsetX;
-                break;
-
-            default:
-                throw new InvalidOperationException(
-                    "Invalid hitbox rotation angle."
-                );
-        }
-
-        // Position the transformed bitmap while keeping its pivot fixed.
-        // Account for pixels removed by hitbox clipping.
-        double imageX =
-            pivotX + transformedOffsetX + sprite.OutputClipLeft;
-
-        double imageY =
-            pivotY + transformedOffsetY + sprite.OutputClipTop;
+        // Calculate the processed bitmap's output position.
+        (double imageX, double imageY) =
+            SpriteRenderPositionCalculator.CalculateImagePosition(sprite);
 
         // Create an image control using the rotated bitmap dimensions.
         var image = new Image
