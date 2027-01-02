@@ -28,4 +28,10 @@ public class SpriteData : DrawCommand
 
     // Alpha values below this threshold become transparent.
     public byte AlphaThreshold { get; set; } = 128;
+
+    // Additional transformation applied by hitbox.
+    // Applied after the transforms ordered by the draw command.
+    public bool HitboxHorizontalFlip { get; set; }
+    public bool HitboxVerticalFlip { get; set; }
+    public int HitboxRotation { get; set; }
 }

@@ -85,4 +85,123 @@ public static class HitboxTransformService
             hitbox.OriginY + rotatedY
         );
     }
+
+    /// <summary>
+    /// Calculates the axis-aligned output-space bounds of the transformed
+    /// hitbox body.
+    /// </summary>
+    public static (double Left, double Top, double Right, double Bottom)
+        GetTransformedBodyBounds(Hitbox hitbox)
+    {
+        ArgumentNullException.ThrowIfNull(hitbox);
+
+        if (hitbox.BodyWidth < 0 || hitbox.BodyHeight < 0)
+        {
+            throw new InvalidOperationException(
+                "Hitbox body dimensions cannot be negative."
+            );
+        }
+
+        double left = hitbox.BodyOffsetX;
+        double top = hitbox.BodyOffsetY;
+
+        double right = left + hitbox.BodyWidth;
+        double bottom = top + hitbox.BodyHeight;
+
+        var topLeft = TransformPoint(left, top, hitbox);
+        var topRight = TransformPoint(right, top, hitbox);
+        var bottomLeft = TransformPoint(left, bottom, hitbox);
+        var bottomRight = TransformPoint(right, bottom, hitbox);
+
+        return (
+            Math.Min(
+                Math.Min(topLeft.X, topRight.X),
+                Math.Min(bottomLeft.X, bottomRight.X)
+            ),
+            Math.Min(
+                Math.Min(topLeft.Y, topRight.Y),
+                Math.Min(bottomLeft.Y, bottomRight.Y)
+            ),
+            Math.Max(
+                Math.Max(topLeft.X, topRight.X),
+                Math.Max(bottomLeft.X, bottomRight.X)
+            ),
+            Math.Max(
+                Math.Max(topLeft.Y, topRight.Y),
+                Math.Max(bottomLeft.Y, bottomRight.Y)
+            )
+        );
+    }
+
+    /// <summary>
+    /// Transforms a rectangle from effect-local coordinates
+    /// into video-output coordinates.
+    ///
+    /// All four corners are transformed so that hitbox rotation
+    /// and flips produce the correct resulting rectangle.
+    /// </summary>
+    public static RectangleData TransformRectangle(
+        RectangleData rectangle,
+        Hitbox hitbox)
+    {
+        ArgumentNullException.ThrowIfNull(rectangle);
+        ArgumentNullException.ThrowIfNull(hitbox);
+
+        // Transform all four corners of the original rectangle.
+        var topLeft = TransformPoint(
+            rectangle.X,
+            rectangle.Y,
+            hitbox
+        );
+
+        var topRight = TransformPoint(
+            rectangle.X + rectangle.Width,
+            rectangle.Y,
+            hitbox
+        );
+
+        var bottomLeft = TransformPoint(
+            rectangle.X,
+            rectangle.Y + rectangle.Height,
+            hitbox
+        );
+
+        var bottomRight = TransformPoint(
+            rectangle.X + rectangle.Width,
+            rectangle.Y + rectangle.Height,
+            hitbox
+        );
+
+        // Find the resulting axis-aligned bounds.
+        double minX = Math.Min(
+            Math.Min(topLeft.X, topRight.X),
+            Math.Min(bottomLeft.X, bottomRight.X)
+        );
+
+        double minY = Math.Min(
+            Math.Min(topLeft.Y, topRight.Y),
+            Math.Min(bottomLeft.Y, bottomRight.Y)
+        );
+
+        double maxX = Math.Max(
+            Math.Max(topLeft.X, topRight.X),
+            Math.Max(bottomLeft.X, bottomRight.X)
+        );
+
+        double maxY = Math.Max(
+            Math.Max(topLeft.Y, topRight.Y),
+            Math.Max(bottomLeft.Y, bottomRight.Y)
+        );
+
+        return new RectangleData
+        {
+            X = minX,
+            Y = minY,
+
+            Width = checked((int)(maxX - minX)),
+            Height = checked((int)(maxY - minY)),
+
+            ColorIndex = rectangle.ColorIndex
+        };
+    }
 }

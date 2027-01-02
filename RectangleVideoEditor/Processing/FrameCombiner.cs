@@ -63,6 +63,10 @@ public class FrameCombiner
                 OriginX = sprite.OriginX,
                 OriginY = sprite.OriginY,
 
+                HitboxHorizontalFlip = sprite.HitboxHorizontalFlip,
+                HitboxVerticalFlip = sprite.HitboxVerticalFlip,
+                HitboxRotation = sprite.HitboxRotation,
+
                 AlphaThreshold = sprite.AlphaThreshold
             },
 

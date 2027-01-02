@@ -139,6 +139,10 @@ internal class FrameProcessor
             OriginX = sprite.OriginX - offsetX,
             OriginY = sprite.OriginY - offsetY,
 
+            HitboxHorizontalFlip = sprite.HitboxHorizontalFlip,
+            HitboxVerticalFlip = sprite.HitboxVerticalFlip,
+            HitboxRotation = sprite.HitboxRotation,
+
             AlphaThreshold = sprite.AlphaThreshold
         };
     }
