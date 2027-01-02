@@ -5,6 +5,7 @@ namespace RectangleVideoEditor.Services;
 
 /// <summary>
 /// Provides coordinate transformations for effect hitboxes.
+/// For sprites, this class determines how much to remove from each edge, while `/Rendering/SpritePixelTransformService` will perform the removal.
 /// </summary>
 public static class HitboxTransformService
 {
@@ -361,5 +362,174 @@ public static class HitboxTransformService
 
             ColorIndex = transformed.ColorIndex
         };
+    }
+
+    /// <summary>
+    /// Calculates how many pixels must be removed from each edge of an
+    /// already transformed sprite to fit it inside the pixel-aligned hitbox body.
+    /// Returns null when the sprite has no pixels fully inside the body.
+    /// </summary>
+    public static (int Left, int Top, int Right, int Bottom)?
+        GetSpriteOutputClip(SpriteData sprite, Hitbox hitbox)
+    {
+        ArgumentNullException.ThrowIfNull(sprite);
+        ArgumentNullException.ThrowIfNull(hitbox);
+
+        if (sprite.Width <= 0 || sprite.Height <= 0)
+            throw new InvalidOperationException("Invalid sprite dimensions.");
+
+        if (sprite.Rotation != 0 &&
+            sprite.Rotation != 90 &&
+            sprite.Rotation != 180 &&
+            sprite.Rotation != 270)
+        {
+            throw new InvalidOperationException("Invalid sprite rotation angle.");
+        }
+
+        if (sprite.HitboxRotation != 0 &&
+            sprite.HitboxRotation != 90 &&
+            sprite.HitboxRotation != 180 &&
+            sprite.HitboxRotation != 270)
+        {
+            throw new InvalidOperationException("Invalid hitbox rotation angle.");
+        }
+
+        // Determine the output bitmap dimensions after both rotations.
+        int rotatedWidth =
+            sprite.Rotation == 90 || sprite.Rotation == 270
+                ? sprite.Height
+                : sprite.Width;
+
+        int rotatedHeight =
+            sprite.Rotation == 90 || sprite.Rotation == 270
+                ? sprite.Width
+                : sprite.Height;
+
+        int outputWidth =
+            sprite.HitboxRotation == 90 || sprite.HitboxRotation == 270
+                ? rotatedHeight
+                : rotatedWidth;
+
+        int outputHeight =
+            sprite.HitboxRotation == 90 || sprite.HitboxRotation == 270
+                ? rotatedWidth
+                : rotatedHeight;
+
+        // Calculate the sprite's pivot in output coordinates.
+        double pivotX = sprite.X + sprite.OriginX;
+        double pivotY = sprite.Y + sprite.OriginY;
+
+        // Calculate the sprite origin after its own rotation.
+        double rotatedOriginX;
+        double rotatedOriginY;
+
+        switch (sprite.Rotation)
+        {
+            case 0:
+                rotatedOriginX = sprite.OriginX;
+                rotatedOriginY = sprite.OriginY;
+                break;
+
+            case 90:
+                rotatedOriginX = sprite.Height - sprite.OriginY;
+                rotatedOriginY = sprite.OriginX;
+                break;
+
+            case 180:
+                rotatedOriginX = sprite.Width - sprite.OriginX;
+                rotatedOriginY = sprite.Height - sprite.OriginY;
+                break;
+
+            case 270:
+                rotatedOriginX = sprite.OriginY;
+                rotatedOriginY = sprite.Width - sprite.OriginX;
+                break;
+
+            default:
+                throw new InvalidOperationException("Invalid sprite rotation angle.");
+        }
+
+        double offsetX = -rotatedOriginX;
+        double offsetY = -rotatedOriginY;
+
+        if (sprite.HitboxHorizontalFlip)
+            offsetX = -offsetX;
+
+        if (sprite.HitboxVerticalFlip)
+            offsetY = -offsetY;
+
+        double transformedOffsetX;
+        double transformedOffsetY;
+
+        switch (sprite.HitboxRotation)
+        {
+            case 0:
+                transformedOffsetX = offsetX;
+                transformedOffsetY = offsetY;
+                break;
+
+            case 90:
+                transformedOffsetX = -offsetY;
+                transformedOffsetY = offsetX;
+                break;
+
+            case 180:
+                transformedOffsetX = -offsetX;
+                transformedOffsetY = -offsetY;
+                break;
+
+            case 270:
+                transformedOffsetX = offsetY;
+                transformedOffsetY = -offsetX;
+                break;
+
+            default:
+                throw new InvalidOperationException("Invalid hitbox rotation angle.");
+        }
+
+        double imageX = pivotX + transformedOffsetX;
+        double imageY = pivotY + transformedOffsetY;
+
+        if (!double.IsFinite(imageX) || !double.IsFinite(imageY))
+            throw new InvalidOperationException("Invalid transformed sprite position.");
+
+        // Without clipping, the entire transformed bitmap remains visible.
+        if (!hitbox.ClipToBody)
+            return (0, 0, 0, 0);
+
+        var body = GetPixelAlignedBodyBounds(hitbox);
+
+        // Find the first and last output pixel positions whose entire
+        // one-pixel area is contained within the hitbox body.
+        int keepLeft = Math.Clamp(
+            checked((int)Math.Ceiling(body.Left - imageX)),
+            0,
+            outputWidth);
+
+        int keepTop = Math.Clamp(
+            checked((int)Math.Ceiling(body.Top - imageY)),
+            0,
+            outputHeight);
+
+        int keepRight = Math.Clamp(
+            checked((int)Math.Floor(body.Right - imageX)),
+            0,
+            outputWidth);
+
+        int keepBottom = Math.Clamp(
+            checked((int)Math.Floor(body.Bottom - imageY)),
+            0,
+            outputHeight);
+
+        // No complete pixels remain inside the hitbox.
+        if (keepRight <= keepLeft || keepBottom <= keepTop)
+            return null;
+
+        return (
+            keepLeft,
+            keepTop,
+            outputWidth - keepRight,
+            outputHeight - keepBottom
+        );
     }
 }

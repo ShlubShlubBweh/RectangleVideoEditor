@@ -553,8 +553,32 @@ public class HitboxTransformServiceTests
         Assert.Equal(4, result.Height);
     }
 
-    [Fact]
-    public void TransformSprite_TransformsPivotAndPreservesSpriteProperties()
+    [Theory]
+    [InlineData(false, false, 0, 110, 220)]
+    [InlineData(true, false, 0, 80, 220)]
+    [InlineData(false, true, 0, 110, 168)]
+    [InlineData(true, true, 0, 80, 168)]
+
+    [InlineData(false, false, 90, 69, 209)]
+    [InlineData(true, false, 90, 69, 179)]
+    [InlineData(false, true, 90, 121, 209)]
+    [InlineData(true, true, 90, 121, 179)]
+
+    [InlineData(false, false, 180, 80, 168)]
+    [InlineData(true, false, 180, 110, 168)]
+    [InlineData(false, true, 180, 80, 220)]
+    [InlineData(true, true, 180, 110, 220)]
+
+    [InlineData(false, false, 270, 121, 179)]
+    [InlineData(true, false, 270, 121, 209)]
+    [InlineData(false, true, 270, 69, 179)]
+    [InlineData(true, true, 270, 69, 209)]
+    public void TransformSprite_FlipsAndRotation_TransformsPivotCorrectly(
+    bool horizontalFlip,
+    bool verticalFlip,
+    int rotation,
+    double expectedX,
+    double expectedY)
     {
         var sprite = new SpriteData
         {
@@ -581,22 +605,18 @@ public class HitboxTransformServiceTests
             OriginX = 100,
             OriginY = 200,
 
-            HorizontalFlip = true,
-            VerticalFlip = false,
-            Rotation = 90
+            HorizontalFlip = horizontalFlip,
+            VerticalFlip = verticalFlip,
+            Rotation = rotation
         };
 
         SpriteData result =
             HitboxTransformService.TransformSprite(sprite, hitbox);
 
-        // Original pivot: (15, 26).
-        // Horizontal flip: (-15, 26).
-        // Clockwise rotation: (-26, -15).
-        // Translation: (74, 185).
+        Assert.Equal(expectedX, result.X);
+        Assert.Equal(expectedY, result.Y);
 
-        Assert.Equal(69, result.X);
-        Assert.Equal(179, result.Y);
-
+        // Original sprite properties must remain unchanged.
         Assert.Equal(sprite.AssetId, result.AssetId);
 
         Assert.Equal(sprite.SourceX, result.SourceX);
@@ -611,8 +631,99 @@ public class HitboxTransformServiceTests
 
         Assert.Equal(sprite.AlphaThreshold, result.AlphaThreshold);
 
-        Assert.True(result.HitboxHorizontalFlip);
-        Assert.False(result.HitboxVerticalFlip);
-        Assert.Equal(90, result.HitboxRotation);
+        // Hitbox transformations must be forwarded to the renderer.
+        Assert.Equal(horizontalFlip, result.HitboxHorizontalFlip);
+        Assert.Equal(verticalFlip, result.HitboxVerticalFlip);
+        Assert.Equal(rotation, result.HitboxRotation);
+    }
+
+    [Fact]
+    public void GetSpriteOutputClip_ClipsAgainstHitboxBody()
+    {
+        var sprite = new SpriteData
+        {
+            X = 5,
+            Y = 5,
+            Width = 10,
+            Height = 8,
+            OriginX = 0,
+            OriginY = 0
+        };
+
+        var hitbox = new Hitbox
+        {
+            OriginX = 0,
+            OriginY = 0,
+            BodyOffsetX = 8,
+            BodyOffsetY = 7,
+            BodyWidth = 5,
+            BodyHeight = 4,
+            ClipToBody = true
+        };
+
+        var result = HitboxTransformService.GetSpriteOutputClip(
+            sprite,
+            hitbox);
+
+        Assert.NotNull(result);
+        Assert.Equal((3, 2, 2, 2), result.Value);
+    }
+
+    [Fact]
+    public void GetSpriteOutputClip_ReturnsNullWhenSpriteIsOutsideBody()
+    {
+        var sprite = new SpriteData
+        {
+            X = 0,
+            Y = 0,
+            Width = 4,
+            Height = 4
+        };
+
+        var hitbox = new Hitbox
+        {
+            OriginX = 0,
+            OriginY = 0,
+            BodyOffsetX = 10,
+            BodyOffsetY = 10,
+            BodyWidth = 5,
+            BodyHeight = 5,
+            ClipToBody = true
+        };
+
+        var result = HitboxTransformService.GetSpriteOutputClip(
+            sprite,
+            hitbox);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void GetSpriteOutputClip_DoesNotClipWhenDisabled()
+    {
+        var sprite = new SpriteData
+        {
+            X = 5,
+            Y = 5,
+            Width = 10,
+            Height = 8
+        };
+
+        var hitbox = new Hitbox
+        {
+            OriginX = 0,
+            OriginY = 0,
+            BodyOffsetX = 8,
+            BodyOffsetY = 7,
+            BodyWidth = 5,
+            BodyHeight = 4,
+            ClipToBody = false
+        };
+
+        var result = HitboxTransformService.GetSpriteOutputClip(
+            sprite,
+            hitbox);
+
+        Assert.Equal((0, 0, 0, 0), result);
     }
 }

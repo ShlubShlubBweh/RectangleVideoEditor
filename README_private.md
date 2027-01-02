@@ -28,6 +28,10 @@ If I require effect parameters to specify a value type for each field, then I mi
 
 When the clip UI and effect clip properties UI is more developped, add a symbol on effect clips to indicate when they're missing a required asset. Click on this symbol to open the effect's properties.
 
+---
+
+Implement vertical/horizontal flip for sprites.
+
 # Remarks
 
 (2026.12.10) Some rendered rectangles would appear +- 1 pixel too wide. This was due to Windows screen scaling being at 125%. Rectangles will appear pixel-perfect by setting Windows screen scaling to 100%.

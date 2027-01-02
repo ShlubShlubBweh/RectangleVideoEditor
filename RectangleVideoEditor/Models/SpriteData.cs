@@ -34,4 +34,11 @@ public class SpriteData : DrawCommand
     public bool HitboxHorizontalFlip { get; set; }
     public bool HitboxVerticalFlip { get; set; }
     public int HitboxRotation { get; set; }
+
+    // Number of pixels removed from each edge of the transformed output bitmap.
+    // These values are applied after the sprite's own rotation and hitbox transforms.
+    public int OutputClipLeft { get; set; }
+    public int OutputClipTop { get; set; }
+    public int OutputClipRight { get; set; }
+    public int OutputClipBottom { get; set; }
 }

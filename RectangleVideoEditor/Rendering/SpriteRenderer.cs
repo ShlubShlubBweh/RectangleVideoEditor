@@ -115,7 +115,7 @@ public class SpriteRenderer
         );
 
         // Apply hitbox flips and rotation afterwards.
-        byte[] outputPixels = TransformHitboxPixels(
+        byte[] outputPixels = SpritePixelTransformService.Transform(
             rotatedPixels,
             rotatedWidth,
             rotatedHeight,
@@ -327,100 +327,6 @@ public class SpriteRenderer
                     y * outputStride + x * 4;
 
                 // Copy all four BGRA channels.
-                Array.Copy(
-                    sourcePixels,
-                    sourceIndex,
-                    outputPixels,
-                    destinationIndex,
-                    4
-                );
-            }
-        }
-
-        return outputPixels;
-    }
-
-    private static byte[] TransformHitboxPixels(
-    byte[] sourcePixels,
-    int width,
-    int height,
-    bool horizontalFlip,
-    bool verticalFlip,
-    int rotation,
-    out int outputWidth,
-    out int outputHeight)
-    {
-        if (rotation != 0 &&
-            rotation != 90 &&
-            rotation != 180 &&
-            rotation != 270)
-        {
-            throw new InvalidOperationException(
-                "Invalid hitbox rotation angle."
-            );
-        }
-
-        outputWidth = rotation == 90 || rotation == 270
-            ? height
-            : width;
-
-        outputHeight = rotation == 90 || rotation == 270
-            ? width
-            : height;
-
-        byte[] outputPixels = new byte[
-            checked(outputWidth * outputHeight * 4)
-        ];
-
-        for (int sourceY = 0; sourceY < height; sourceY++)
-        {
-            for (int sourceX = 0; sourceX < width; sourceX++)
-            {
-                int flippedX = horizontalFlip
-                    ? width - 1 - sourceX
-                    : sourceX;
-
-                int flippedY = verticalFlip
-                    ? height - 1 - sourceY
-                    : sourceY;
-
-                int destinationX;
-                int destinationY;
-
-                switch (rotation)
-                {
-                    case 0:
-                        destinationX = flippedX;
-                        destinationY = flippedY;
-                        break;
-
-                    case 90:
-                        destinationX = height - 1 - flippedY;
-                        destinationY = flippedX;
-                        break;
-
-                    case 180:
-                        destinationX = width - 1 - flippedX;
-                        destinationY = height - 1 - flippedY;
-                        break;
-
-                    case 270:
-                        destinationX = flippedY;
-                        destinationY = width - 1 - flippedX;
-                        break;
-
-                    default:
-                        throw new InvalidOperationException(
-                            "Invalid hitbox rotation angle."
-                        );
-                }
-
-                int sourceIndex =
-                    (sourceY * width + sourceX) * 4;
-
-                int destinationIndex =
-                    (destinationY * outputWidth + destinationX) * 4;
-
                 Array.Copy(
                     sourcePixels,
                     sourceIndex,
