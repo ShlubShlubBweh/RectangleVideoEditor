@@ -362,4 +362,257 @@ public class HitboxTransformServiceTests
             HitboxTransformService.GetTransformedBodyBounds(hitbox)
         );
     }
+
+    [Theory]
+    [InlineData(0, 13, 24, 8, 4)]
+    [InlineData(90, 4, 23, 4, 8)]
+    [InlineData(180, 1, 14, 8, 4)]
+    [InlineData(270, 14, 11, 4, 8)]
+    public void GetPixelAlignedBodyBounds_Rotation_ReturnsExpectedBounds(
+    int rotation,
+    int expectedLeft,
+    int expectedTop,
+    int expectedWidth,
+    int expectedHeight)
+    {
+        var hitbox = new Hitbox
+        {
+            OriginX = 10.5,
+            OriginY = 20.5,
+
+            BodyOffsetX = 2,
+            BodyOffsetY = 3,
+            BodyWidth = 8,
+            BodyHeight = 4,
+
+            Rotation = rotation
+        };
+
+        var bounds =
+            HitboxTransformService.GetPixelAlignedBodyBounds(hitbox);
+
+        Assert.Equal(expectedLeft, bounds.Left);
+        Assert.Equal(expectedTop, bounds.Top);
+        Assert.Equal(expectedLeft + expectedWidth, bounds.Right);
+        Assert.Equal(expectedTop + expectedHeight, bounds.Bottom);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void GetPixelAlignedBodyBounds_Flips_PreservesDimensions(
+    bool horizontalFlip,
+    bool verticalFlip)
+    {
+        var hitbox = new Hitbox
+        {
+            OriginX = 10.5,
+            OriginY = 20.5,
+
+            BodyOffsetX = 2,
+            BodyOffsetY = 3,
+            BodyWidth = 8,
+            BodyHeight = 4,
+
+            HorizontalFlip = horizontalFlip,
+            VerticalFlip = verticalFlip,
+            Rotation = 0
+        };
+
+        var bounds =
+            HitboxTransformService.GetPixelAlignedBodyBounds(hitbox);
+
+        Assert.Equal(8, bounds.Right - bounds.Left);
+        Assert.Equal(4, bounds.Bottom - bounds.Top);
+    }
+
+    [Fact]
+    public void TransformAndClipRectangle_ClippingDisabled_ReturnsTransformedRectangle()
+    {
+        var rectangle = new RectangleData
+        {
+            X = 5,
+            Y = 6,
+            Width = 10,
+            Height = 8,
+            ColorIndex = 2
+        };
+
+        var hitbox = new Hitbox
+        {
+            OriginX = 20.5,
+            OriginY = 30.5,
+            ClipToBody = false
+        };
+
+        var result =
+            HitboxTransformService.TransformAndClipRectangle(rectangle, hitbox);
+
+        Assert.NotNull(result);
+
+        Assert.Equal(26, result.X);
+        Assert.Equal(37, result.Y);
+        Assert.Equal(10, result.Width);
+        Assert.Equal(8, result.Height);
+        Assert.Equal(2, result.ColorIndex);
+    }
+
+    [Fact]
+    public void TransformAndClipRectangle_PartiallyOutsideBody_ClipsRectangle()
+    {
+        var rectangle = new RectangleData
+        {
+            X = 5,
+            Y = 5,
+            Width = 10,
+            Height = 10,
+            ColorIndex = 1
+        };
+
+        var hitbox = new Hitbox
+        {
+            BodyOffsetX = 0,
+            BodyOffsetY = 0,
+            BodyWidth = 10,
+            BodyHeight = 10,
+            ClipToBody = true
+        };
+
+        var result =
+            HitboxTransformService.TransformAndClipRectangle(rectangle, hitbox);
+
+        Assert.NotNull(result);
+
+        Assert.Equal(5, result.X);
+        Assert.Equal(5, result.Y);
+        Assert.Equal(5, result.Width);
+        Assert.Equal(5, result.Height);
+        Assert.Equal(1, result.ColorIndex);
+    }
+
+    [Fact]
+    public void TransformAndClipRectangle_CompletelyOutsideBody_ReturnsNull()
+    {
+        var rectangle = new RectangleData
+        {
+            X = 20,
+            Y = 20,
+            Width = 5,
+            Height = 5,
+            ColorIndex = 0
+        };
+
+        var hitbox = new Hitbox
+        {
+            BodyWidth = 10,
+            BodyHeight = 10,
+            ClipToBody = true
+        };
+
+        var result =
+            HitboxTransformService.TransformAndClipRectangle(rectangle, hitbox);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void TransformAndClipRectangle_RotatedHitbox_ClipsAgainstTransformedBody()
+    {
+        var rectangle = new RectangleData
+        {
+            X = -2,
+            Y = -2,
+            Width = 6,
+            Height = 6,
+            ColorIndex = 3
+        };
+
+        var hitbox = new Hitbox
+        {
+            OriginX = 20,
+            OriginY = 20,
+
+            BodyOffsetX = 0,
+            BodyOffsetY = 0,
+            BodyWidth = 10,
+            BodyHeight = 4,
+
+            Rotation = 90,
+            ClipToBody = true
+        };
+
+        var result =
+            HitboxTransformService.TransformAndClipRectangle(rectangle, hitbox);
+
+        Assert.NotNull(result);
+
+        Assert.Equal(16, result.X);
+        Assert.Equal(20, result.Y);
+        Assert.Equal(4, result.Width);
+        Assert.Equal(4, result.Height);
+    }
+
+    [Fact]
+    public void TransformSprite_TransformsPivotAndPreservesSpriteProperties()
+    {
+        var sprite = new SpriteData
+        {
+            AssetId = Guid.NewGuid(),
+
+            X = 10,
+            Y = 20,
+
+            SourceX = 3,
+            SourceY = 4,
+
+            Width = 16,
+            Height = 12,
+
+            Rotation = 90,
+            OriginX = 5,
+            OriginY = 6,
+
+            AlphaThreshold = 100
+        };
+
+        var hitbox = new Hitbox
+        {
+            OriginX = 100,
+            OriginY = 200,
+
+            HorizontalFlip = true,
+            VerticalFlip = false,
+            Rotation = 90
+        };
+
+        SpriteData result =
+            HitboxTransformService.TransformSprite(sprite, hitbox);
+
+        // Original pivot: (15, 26).
+        // Horizontal flip: (-15, 26).
+        // Clockwise rotation: (-26, -15).
+        // Translation: (74, 185).
+
+        Assert.Equal(69, result.X);
+        Assert.Equal(179, result.Y);
+
+        Assert.Equal(sprite.AssetId, result.AssetId);
+
+        Assert.Equal(sprite.SourceX, result.SourceX);
+        Assert.Equal(sprite.SourceY, result.SourceY);
+
+        Assert.Equal(sprite.Width, result.Width);
+        Assert.Equal(sprite.Height, result.Height);
+
+        Assert.Equal(sprite.Rotation, result.Rotation);
+        Assert.Equal(sprite.OriginX, result.OriginX);
+        Assert.Equal(sprite.OriginY, result.OriginY);
+
+        Assert.Equal(sprite.AlphaThreshold, result.AlphaThreshold);
+
+        Assert.True(result.HitboxHorizontalFlip);
+        Assert.False(result.HitboxVerticalFlip);
+        Assert.Equal(90, result.HitboxRotation);
+    }
 }

@@ -80,16 +80,16 @@ public static class AutomaticHitboxSizer
         }
 
         // Round outward to ensure the body fully contains the drawing bounds.
-        double left = Math.Floor(minX);
-        double top = Math.Floor(minY);
-        double right = Math.Ceiling(maxX);
-        double bottom = Math.Ceiling(maxY);
+        int left = PixelRoundingService.RoundOutwardMinimum(minX);
+        int top = PixelRoundingService.RoundOutwardMinimum(minY);
+        int right = PixelRoundingService.RoundOutwardMaximum(maxX);
+        int bottom = PixelRoundingService.RoundOutwardMaximum(maxY);
 
-        hitbox.BodyOffsetX = ToInt32(left);
-        hitbox.BodyOffsetY = ToInt32(top);
+        hitbox.BodyOffsetX = left;
+        hitbox.BodyOffsetY = top;
 
-        hitbox.BodyWidth = ToInt32(right - left);
-        hitbox.BodyHeight = ToInt32(bottom - top);
+        hitbox.BodyWidth = ToInt32((double)right - left);
+        hitbox.BodyHeight = ToInt32((double)bottom - top);
     }
 
     private static void AddRectangleBounds(

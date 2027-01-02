@@ -308,6 +308,29 @@ public class TimelineFrameGenerator
                     );
                 }
 
+                // Transform and clip rectangles using this effect's hitbox.
+                for (int i = generatedFrame.Commands.Count - 1; i >= 0; i--)
+                {
+                    if (generatedFrame.Commands[i] is not RectangleData rectangle)
+                        continue;
+
+                    RectangleData? transformedRectangle =
+                        HitboxTransformService.TransformAndClipRectangle(
+                            rectangle,
+                            timelineEffect.Hitbox
+                        );
+
+                    if (transformedRectangle == null)
+                    {
+                        // Completely invisible rectangles do not need to be retained.
+                        generatedFrame.Commands.RemoveAt(i);
+                    }
+                    else
+                    {
+                        generatedFrame.Commands[i] = transformedRectangle;
+                    }
+                }
+
                 System.Diagnostics.Debug.WriteLine(
                     $"Generated drawing commands: {generatedFrame.Commands.Count}"
                 );

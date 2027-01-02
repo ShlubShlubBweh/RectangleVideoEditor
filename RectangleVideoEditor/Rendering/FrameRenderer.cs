@@ -206,13 +206,56 @@ public class FrameRenderer
                 );
         }
 
-        // Calculate the bitmap's top-left position so that
-        // the rotation origin remains at the same canvas position.
-        double imageX =
-            sprite.X + sprite.OriginX - rotatedOriginX;
+        // Calculate the sprite pivot in output coordinates.
+        double pivotX = sprite.X + sprite.OriginX;
+        double pivotY = sprite.Y + sprite.OriginY;
 
-        double imageY =
-            sprite.Y + sprite.OriginY - rotatedOriginY;
+        // Calculate the bitmap's top-left offset after the sprite's own rotation.
+        double offsetX = -rotatedOriginX;
+        double offsetY = -rotatedOriginY;
+
+        // Apply hitbox flips.
+        if (sprite.HitboxHorizontalFlip)
+            offsetX = -offsetX;
+
+        if (sprite.HitboxVerticalFlip)
+            offsetY = -offsetY;
+
+        // Apply hitbox rotation to the bitmap's top-left offset.
+        double transformedOffsetX;
+        double transformedOffsetY;
+
+        switch (sprite.HitboxRotation)
+        {
+            case 0:
+                transformedOffsetX = offsetX;
+                transformedOffsetY = offsetY;
+                break;
+
+            case 90:
+                transformedOffsetX = -offsetY;
+                transformedOffsetY = offsetX;
+                break;
+
+            case 180:
+                transformedOffsetX = -offsetX;
+                transformedOffsetY = -offsetY;
+                break;
+
+            case 270:
+                transformedOffsetX = offsetY;
+                transformedOffsetY = -offsetX;
+                break;
+
+            default:
+                throw new InvalidOperationException(
+                    "Invalid hitbox rotation angle."
+                );
+        }
+
+        // Position the transformed bitmap while keeping its pivot fixed.
+        double imageX = pivotX + transformedOffsetX;
+        double imageY = pivotY + transformedOffsetY;
 
         // Create an image control using the rotated bitmap dimensions.
         var image = new Image

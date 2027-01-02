@@ -134,6 +134,55 @@ public static class HitboxTransformService
     }
 
     /// <summary>
+    /// Calculates the pixel-aligned output-space bounds of the transformed
+    /// hitbox body.
+    ///
+    /// The body's position is rounded to the nearest integer pixel,
+    /// while its dimensions remain unchanged (or are swapped for
+    /// quarter-turn rotations).
+    /// </summary>
+    public static (int Left, int Top, int Right, int Bottom)
+        GetPixelAlignedBodyBounds(Hitbox hitbox)
+    {
+        ArgumentNullException.ThrowIfNull(hitbox);
+
+        var bounds = GetTransformedBodyBounds(hitbox);
+
+        int left = PixelRoundingService.RoundPosition(bounds.Left);
+        int top = PixelRoundingService.RoundPosition(bounds.Top);
+
+        int width;
+        int height;
+
+        switch (hitbox.Rotation)
+        {
+            case 0:
+            case 180:
+                width = hitbox.BodyWidth;
+                height = hitbox.BodyHeight;
+                break;
+
+            case 90:
+            case 270:
+                width = hitbox.BodyHeight;
+                height = hitbox.BodyWidth;
+                break;
+
+            default:
+                throw new InvalidOperationException(
+                    "Invalid hitbox rotation angle."
+                );
+        }
+
+        return (
+            left,
+            top,
+            checked(left + width),
+            checked(top + height)
+        );
+    }
+
+    /// <summary>
     /// Transforms a rectangle from effect-local coordinates
     /// into video-output coordinates.
     ///
@@ -202,6 +251,115 @@ public static class HitboxTransformService
             Height = checked((int)(maxY - minY)),
 
             ColorIndex = rectangle.ColorIndex
+        };
+    }
+
+    /// <summary>
+    /// Transforms a sprite's pivot position and stores the hitbox
+    /// transformations that must subsequently be applied to its pixels.
+    ///
+    /// The sprite's own rotation and pivot remain unchanged.
+    /// </summary>
+    public static SpriteData TransformSprite(
+        SpriteData sprite,
+        Hitbox hitbox)
+    {
+        ArgumentNullException.ThrowIfNull(sprite);
+        ArgumentNullException.ThrowIfNull(hitbox);
+
+        // The sprite's pivot in effect-local coordinates.
+        double pivotX = sprite.X + sprite.OriginX;
+        double pivotY = sprite.Y + sprite.OriginY;
+
+        // Transform the pivot into output coordinates.
+        var transformedPivot = TransformPoint(
+            pivotX,
+            pivotY,
+            hitbox
+        );
+
+        return new SpriteData
+        {
+            AssetId = sprite.AssetId,
+
+            // Keep the sprite's pivot offset unchanged.
+            // Its position is adjusted so that the transformed pivot
+            // remains correctly positioned.
+            X = transformedPivot.X - sprite.OriginX,
+            Y = transformedPivot.Y - sprite.OriginY,
+
+            SourceX = sprite.SourceX,
+            SourceY = sprite.SourceY,
+
+            Width = sprite.Width,
+            Height = sprite.Height,
+
+            // Preserve the sprite's own rotation and pivot.
+            Rotation = sprite.Rotation,
+            OriginX = sprite.OriginX,
+            OriginY = sprite.OriginY,
+
+            AlphaThreshold = sprite.AlphaThreshold,
+
+            // The renderer will apply these after the sprite's own rotation.
+            HitboxHorizontalFlip = hitbox.HorizontalFlip,
+            HitboxVerticalFlip = hitbox.VerticalFlip,
+            HitboxRotation = hitbox.Rotation
+        };
+    }
+
+    /// <summary>
+    /// Transforms a rectangle into output coordinates and optionally clips it
+    /// against the pixel-aligned hitbox body.
+    ///
+    /// Returns null when the rectangle is completely outside the body
+    /// or has no remaining visible pixels.
+    /// </summary>
+    public static RectangleData? TransformAndClipRectangle(
+        RectangleData rectangle,
+        Hitbox hitbox)
+    {
+        ArgumentNullException.ThrowIfNull(rectangle);
+        ArgumentNullException.ThrowIfNull(hitbox);
+
+        RectangleData transformed = TransformRectangle(rectangle, hitbox);
+
+        // Align the rectangle's position to the pixel grid.
+        transformed.X = PixelRoundingService.RoundPosition(transformed.X);
+        transformed.Y = PixelRoundingService.RoundPosition(transformed.Y);
+
+        // Clipping is optional.
+        if (!hitbox.ClipToBody)
+            return transformed;
+
+        var bodyBounds = GetPixelAlignedBodyBounds(hitbox);
+
+        int rectangleLeft = checked((int)transformed.X);
+        int rectangleTop = checked((int)transformed.Y);
+
+        int rectangleRight = checked(rectangleLeft + transformed.Width);
+        int rectangleBottom = checked(rectangleTop + transformed.Height);
+
+        // Calculate the intersection.
+        int left = Math.Max(rectangleLeft, bodyBounds.Left);
+        int top = Math.Max(rectangleTop, bodyBounds.Top);
+
+        int right = Math.Min(rectangleRight, bodyBounds.Right);
+        int bottom = Math.Min(rectangleBottom, bodyBounds.Bottom);
+
+        // No complete pixels remain inside the hitbox.
+        if (right <= left || bottom <= top)
+            return null;
+
+        return new RectangleData
+        {
+            X = left,
+            Y = top,
+
+            Width = right - left,
+            Height = bottom - top,
+
+            ColorIndex = transformed.ColorIndex
         };
     }
 }
