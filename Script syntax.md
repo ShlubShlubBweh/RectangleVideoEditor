@@ -308,4 +308,16 @@ Coordinates of drawing instructions remain treated as doubles by the C# part, to
 
 ---
 
-Careful 
+projet C# (95)
+(on clippin sprites to hitbox body)
+```
+The processing will work like this:
+1. TimelineFrameGenerator applies the hitbox transformation, as it already does.
+2. FrameProcessor calculates the transformed sprite's output bounds and intersects them with the pixel-aligned hitbox body.
+3. The processor records how many pixels must be removed from each edge.
+4. SpriteRenderer applies those output-pixel crops after the sprite and hitbox transformations.
+5. FrameRenderer adjusts the bitmap's top-left position to account for the removed pixels.
+6. Completely clipped sprites are removed before the Skare sprite-count limit is checked.
+```
+
+> Completely invisible sprites will be removed before they reach the renderer.

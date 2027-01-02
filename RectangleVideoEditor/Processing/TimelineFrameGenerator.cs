@@ -298,6 +298,26 @@ public class TimelineFrameGenerator
                     context
                 );
 
+                // Clip sprite source regions to their asset boundaries
+                // before calculating automatic hitbox dimensions.
+                for (int i = generatedFrame.Commands.Count - 1; i >= 0; i--)
+                {
+                    if (generatedFrame.Commands[i] is not SpriteData sprite)
+                        continue;
+
+                    SpriteData? clippedSprite =
+                        SpriteAssetClipper.ClipToAsset(sprite, project);
+
+                    if (clippedSprite == null)
+                    {
+                        generatedFrame.Commands.RemoveAt(i);
+                    }
+                    else
+                    {
+                        generatedFrame.Commands[i] = clippedSprite;
+                    }
+                }
+
                 // Automatically calculate the hitbox body from the generated drawing commands.
                 if (timelineEffect.Hitbox.BodySizingMode ==
                     EffectHitboxBodySizingMode.Automatic)
@@ -308,26 +328,44 @@ public class TimelineFrameGenerator
                     );
                 }
 
-                // Transform and clip rectangles using this effect's hitbox.
+                // Transform drawing commands using this effect's hitbox.
                 for (int i = generatedFrame.Commands.Count - 1; i >= 0; i--)
                 {
-                    if (generatedFrame.Commands[i] is not RectangleData rectangle)
-                        continue;
-
-                    RectangleData? transformedRectangle =
-                        HitboxTransformService.TransformAndClipRectangle(
-                            rectangle,
-                            timelineEffect.Hitbox
-                        );
-
-                    if (transformedRectangle == null)
+                    switch (generatedFrame.Commands[i])
                     {
-                        // Completely invisible rectangles do not need to be retained.
-                        generatedFrame.Commands.RemoveAt(i);
-                    }
-                    else
-                    {
-                        generatedFrame.Commands[i] = transformedRectangle;
+                        case RectangleData rectangle:
+                            {
+                                RectangleData? transformedRectangle =
+                                    HitboxTransformService.TransformAndClipRectangle(
+                                        rectangle,
+                                        timelineEffect.Hitbox
+                                    );
+
+                                if (transformedRectangle == null)
+                                {
+                                    // Completely invisible rectangles do not need to be retained.
+                                    generatedFrame.Commands.RemoveAt(i);
+                                }
+                                else
+                                {
+                                    generatedFrame.Commands[i] = transformedRectangle;
+                                }
+
+                                break;
+                            }
+
+                        case SpriteData sprite:
+                            {
+                                SpriteData transformedSprite =
+                                    HitboxTransformService.TransformSprite(
+                                        sprite,
+                                        timelineEffect.Hitbox
+                                    );
+
+                                generatedFrame.Commands[i] = transformedSprite;
+
+                                break;
+                            }
                     }
                 }
 
