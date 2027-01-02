@@ -321,3 +321,6 @@ The processing will work like this:
 ```
 
 > Completely invisible sprites will be removed before they reach the renderer.
+
+Sprite processing order :
+Sprite transformation -> Hitbox transformation -> Clipping

@@ -254,8 +254,12 @@ public class FrameRenderer
         }
 
         // Position the transformed bitmap while keeping its pivot fixed.
-        double imageX = pivotX + transformedOffsetX;
-        double imageY = pivotY + transformedOffsetY;
+        // Account for pixels removed by hitbox clipping.
+        double imageX =
+            pivotX + transformedOffsetX + sprite.OutputClipLeft;
+
+        double imageY =
+            pivotY + transformedOffsetY + sprite.OutputClipTop;
 
         // Create an image control using the rotated bitmap dimensions.
         var image = new Image
