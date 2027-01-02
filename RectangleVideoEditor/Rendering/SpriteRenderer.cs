@@ -126,6 +126,22 @@ public class SpriteRenderer
             out int outputHeight
         );
 
+        // Remove pixels outside the hitbox body.
+        outputPixels = SpritePixelTransformService.Crop(
+            outputPixels,
+            outputWidth,
+            outputHeight,
+            sprite.OutputClipLeft,
+            sprite.OutputClipTop,
+            sprite.OutputClipRight,
+            sprite.OutputClipBottom,
+            out int croppedWidth,
+            out int croppedHeight
+        );
+
+        outputWidth = croppedWidth;
+        outputHeight = croppedHeight;
+
         // Create the final sprite bitmap.
         var result = new WriteableBitmap(
             new PixelSize(outputWidth, outputHeight),

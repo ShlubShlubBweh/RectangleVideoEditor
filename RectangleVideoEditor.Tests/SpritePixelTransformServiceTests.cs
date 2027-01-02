@@ -160,4 +160,83 @@ public class SpritePixelTransformServiceTests
                 out _,
                 out _));
     }
+
+    [Theory]
+    [InlineData(false, false, 0, "5,6")]
+    [InlineData(true, false, 0, "5,4")]
+    [InlineData(false, true, 0, "2,3")]
+    [InlineData(true, true, 0, "2,1")]
+
+    [InlineData(false, false, 90, "2,3")]
+    [InlineData(true, false, 90, "2,1")]
+    [InlineData(false, true, 90, "5,6")]
+    [InlineData(true, true, 90, "5,4")]
+
+    [InlineData(false, false, 180, "2,1")]
+    [InlineData(true, false, 180, "2,3")]
+    [InlineData(false, true, 180, "5,4")]
+    [InlineData(true, true, 180, "5,6")]
+
+    [InlineData(false, false, 270, "5,4")]
+    [InlineData(true, false, 270, "5,6")]
+    [InlineData(false, true, 270, "2,1")]
+    [InlineData(true, true, 270, "2,3")]
+    public void TransformThenCrop_AppliesClippingInTransformedPixelSpace(
+    bool horizontalFlip,
+    bool verticalFlip,
+    int rotation,
+    string expectedPixels)
+    {
+        byte[] sourcePixels =
+        [
+            1, 0, 0, 255,
+        2, 0, 0, 255,
+        3, 0, 0, 255,
+
+        4, 0, 0, 255,
+        5, 0, 0, 255,
+        6, 0, 0, 255
+        ];
+
+        byte[] transformedPixels =
+            SpritePixelTransformService.Transform(
+                sourcePixels,
+                3,
+                2,
+                horizontalFlip,
+                verticalFlip,
+                rotation,
+                out int transformedWidth,
+                out int transformedHeight);
+
+        // Remove one pixel from each edge.
+        byte[] croppedPixels = SpritePixelTransformService.Crop(
+            transformedPixels,
+            transformedWidth,
+            transformedHeight,
+            clipLeft: 1,
+            clipTop: 1,
+            clipRight: 0,
+            clipBottom: 0,
+            out int outputWidth,
+            out int outputHeight);
+
+        int expectedWidth = rotation is 90 or 270 ? 1 : 2;
+        int expectedHeight = rotation is 90 or 270 ? 2 : 1;
+
+        Assert.Equal(expectedWidth, outputWidth);
+        Assert.Equal(expectedHeight, outputHeight);
+
+        byte[] expectedPixelValues = expectedPixels
+            .Split(',')
+            .Select(byte.Parse)
+            .ToArray();
+
+        int[] actualPixelValues = Enumerable
+            .Range(0, croppedPixels.Length / 4)
+            .Select(i => (int)croppedPixels[i * 4])
+            .ToArray();
+
+        Assert.Equal(expectedPixelValues.Select(value => (int)value), actualPixelValues);
+    }
 }
