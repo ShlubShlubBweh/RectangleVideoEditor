@@ -304,3 +304,4 @@ context.hitbox = {
 
 ---
 
+Coordinates of drawing instructions remain treated as doubles by the C# part, to stay consistent with double hitbox origin coordinates, which are themselves meant to allow subpixel-precise rotation/flip/etc.
