@@ -76,6 +76,11 @@ public static class SpriteAssetClipper
             HitboxVerticalFlip = sprite.HitboxVerticalFlip,
             HitboxRotation = sprite.HitboxRotation,
 
+            OutputClipLeft = sprite.OutputClipLeft,
+            OutputClipTop = sprite.OutputClipTop,
+            OutputClipRight = sprite.OutputClipRight,
+            OutputClipBottom = sprite.OutputClipBottom,
+
             AlphaThreshold = sprite.AlphaThreshold
         };
     }
