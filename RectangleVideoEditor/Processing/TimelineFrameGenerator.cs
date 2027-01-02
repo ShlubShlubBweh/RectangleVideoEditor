@@ -362,6 +362,24 @@ public class TimelineFrameGenerator
                                         timelineEffect.Hitbox
                                     );
 
+                                var clipping =
+                                    HitboxTransformService.GetSpriteOutputClip(
+                                        transformedSprite,
+                                        timelineEffect.Hitbox
+                                    );
+
+                                if (clipping == null)
+                                {
+                                    // Completely invisible sprites do not need to be retained.
+                                    generatedFrame.Commands.RemoveAt(i);
+                                    break;
+                                }
+
+                                transformedSprite.OutputClipLeft = clipping.Value.Left;
+                                transformedSprite.OutputClipTop = clipping.Value.Top;
+                                transformedSprite.OutputClipRight = clipping.Value.Right;
+                                transformedSprite.OutputClipBottom = clipping.Value.Bottom;
+
                                 generatedFrame.Commands[i] = transformedSprite;
 
                                 break;
